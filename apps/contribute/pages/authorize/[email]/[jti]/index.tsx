@@ -11,13 +11,18 @@ import axios from "axios"
 import type { GetServerSideProps, NextPage } from "next"
 import Link from "next/link"
 import { useRouter } from "next/router"
-import { type FC, type ReactNode, useContext, useEffect, useMemo } from "react"
-import useSWRImmutable from "swr/immutable"
+import { type FC, type ReactNode, useCallback, useContext, useEffect, useMemo } from "react"
+import useSWRMutation from "swr/mutation"
 import AuthContext from "~/auth/AuthContext"
 import fetchJWT from "~/fetchers/fetchJWT"
 import PageLayout from "~/pages/PageLayout"
 import ErrorState from "~/screens/ErrorState"
 import LoadingState from "~/screens/LoadingState"
+import Dialogue from "~/ui/Dialogue"
+import { ICON_ARROW_RIGHT } from "~/ui/ICON_SYMBOLS"
+import Speech from "~/ui/Speech"
+import UserButton from "~/ui/UserButton"
+import UserOptions from "~/ui/UserOptions"
 
 export interface Props {
     email: EmailAddress
@@ -87,7 +92,7 @@ const Content: FC<Props> = ({ email, jti }) => {
                 : null,
         [email, jti],
     )
-    const { data, isValidating, error } = useSWRImmutable<JWT>(url, fetchJWT)
+    const { data, error, isMutating, trigger } = useSWRMutation<JWT>(url, fetchJWT)
     const router = useRouter()
     useEffect(() => {
         if (data) {
@@ -95,13 +100,35 @@ const Content: FC<Props> = ({ email, jti }) => {
             router.push("/")
         }
     }, [data, router, setToken])
+    const handleSignInButtonClick = useCallback(() => {
+        trigger().catch(() => undefined)
+    }, [trigger])
     if (error) {
         return <ErrorState>{getAuthorizeErrorContent(error)}</ErrorState>
     }
-    if (isValidating) {
+    if (data) {
+        return <LoadingState>Authorizing…</LoadingState>
+    }
+    if (isMutating) {
         return <LoadingState>Verifying…</LoadingState>
     }
-    return <LoadingState>Authorizing…</LoadingState>
+    if (!url) {
+        return <ErrorState>{getAuthorizeErrorContent(undefined)}</ErrorState>
+    }
+    return (
+        <Dialogue>
+            <Speech mode="system">
+                <p>
+                    <strong>Welcome!</strong> Ready to start uploading your silhouettes?
+                </p>
+            </Speech>
+            <UserOptions>
+                <UserButton icon={ICON_ARROW_RIGHT} onClick={handleSignInButtonClick}>
+                    Let's go.
+                </UserButton>
+            </UserOptions>
+        </Dialogue>
+    )
 }
 
 export const getServerSideProps: GetServerSideProps<Props> = async context => {
