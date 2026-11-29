@@ -19,6 +19,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+## [1.8.2] - 2026-11-28
+
+### Security
+
+- Next.js security patch.
+
 ## [1.8.1] - 2026-10-02
 
 ### Security

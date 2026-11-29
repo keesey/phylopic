@@ -19,6 +19,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+## [2.0.83] - 2026-11-28
+
+### Security
+
+- `@phylopic/client-components` `1.0.3`, `@phylopic/edit` `1.10.8`, `@phylopic/ui` `1.8.2`, `@phylopic/www` `2.18.5`: Next.js security patch.
+
 ## [2.0.82] - 2026-11-28
 
 ### Fixed
