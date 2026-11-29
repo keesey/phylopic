@@ -119,12 +119,12 @@ const Content: FC<Props> = ({ email, jti }) => {
         <Dialogue>
             <Speech mode="system">
                 <p>
-                    Welcome, <strong>{email}</strong>! Ready to start uploading silhouettes?
+                    <strong>Welcome!</strong> Ready to start uploading your silhouettes?
                 </p>
             </Speech>
             <UserOptions>
                 <UserButton icon={ICON_ARROW_RIGHT} onClick={handleSignInButtonClick}>
-                    Sign me in.
+                    Let's go.
                 </UserButton>
             </UserOptions>
         </Dialogue>
