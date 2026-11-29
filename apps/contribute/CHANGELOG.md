@@ -15,11 +15,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Magic links are no longer consumed by email link scanners that open links before the recipient does. The authorization page now asks the user to click "Sign me in" before redeeming the link, and `/api/authorize/{email}/{jti}` redeems tokens via `POST` instead of `GET`.
-
 ### Removed
 
 ### Security
+
+## [2.6.0] - 2026-11-28
+
+### Fixed
+
+- Magic links are no longer consumed by email link scanners that open links before the recipient does. The authorization page now asks the user to click "Sign me in" before redeeming the link, and `/api/authorize/{email}/{jti}` redeems tokens via `POST` instead of `GET`.
+
+### Security
+
+- Next.js security patch.
 
 ## [2.5.3] - 2026-11-02
 

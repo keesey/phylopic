@@ -19,6 +19,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+## [2.0.82] - 2026-11-28
+
+### Fixed
+
+- `@phylopic/contribute` `2.6.0`: magic links require a click to redeem, so email link scanners no longer consume them.
+
+### Security
+
+- `@phylopic/contribute` `2.6.0`: Next.js security patch.
+
 ## [2.0.81] - 2026-11-19
 
 ### Changed
