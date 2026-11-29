@@ -124,7 +124,7 @@ const Content: FC<Props> = ({ email, jti }) => {
             </Speech>
             <UserOptions>
                 <UserButton icon={ICON_ARROW_RIGHT} onClick={handleSignInButtonClick}>
-                    Let's go.
+                    Let&apos;s go.
                 </UserButton>
             </UserOptions>
         </Dialogue>
