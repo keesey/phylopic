@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Tests for writes, run against a disposable Postgres database and local S3 stand-in.
+
 ### Changed
 
 ### Deprecated

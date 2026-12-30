@@ -12,6 +12,7 @@ Most of the code for _PhyloPic_ is [TypeScript](https://www.typescriptlang.org/)
 | ------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | [api](./apps/api)               | Serverless API for accessing _PhyloPic_ data (includes API documentation)                            |
 | [contribute](./apps/contribute) | Public webapp for contributing silhouette images                                                     |
+| [curate](./apps/curate)         | Private API (run locally) for curating _PhyloPic_ through AI agents; will replace `edit`             |
 | [edit](./apps/edit)             | Private webapp (run locally) for managing _PhyloPic_, including contribution review and data editing |
 | [publish](./apps/publish)       | Code for administrating _PhyloPic_, including publishing releases and managing source files          |
 | [www](./apps/www)               | Public webapp for searching for and viewing silhouette images                                        |
@@ -80,6 +81,7 @@ Certain apps require environment variables to be set before they can be run loca
 
 - [api](./apps/api/README.md#environment-variables)
 - [contribute](./apps/contribute/README.md#environment-variables)
+- [curate](./apps/curate/README.md#running-with-live-data)
 - [edit](./apps/edit/README.md#environment-variables)
 - [publish](./apps/publish/README.md#environment-variables)
 - [www](./apps/www/README.md#environment-variables)
@@ -96,6 +98,7 @@ Apps will run on the following ports:
 | ------------------------------- | ------ |
 | [api](./apps/api)               | `3003` |
 | [contribute](./apps/contribute) | `3002` |
+| [curate](./apps/curate)         | `3005` |
 | [edit](./apps/edit)             | `3001` |
 | [www](./apps/www)               | `3000` |
 

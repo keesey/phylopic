@@ -1,0 +1,42 @@
+{
+    "author": {
+        "email": "keesey+phylopic@gmail.com",
+        "name": "T. Michael Keesey"
+    },
+    "bugs": {
+        "url": "https://github.com/keesey/phylopic/issues"
+    },
+    "dependencies": {
+        "@phylopic/source-client": "*",
+        "@phylopic/ui": "*",
+        "dotenv": "^16.4.5",
+        "next": "^15.5.28",
+        "pg": "^8.22.0",
+        "react": "^18.3.1",
+        "react-dom": "^18.3.1"
+    },
+    "description": "API (run locally) for curating *PhyloPic* source data and image files.",
+    "devDependencies": {
+        "@phylopic/tsconfig": "*",
+        "@types/pg": "^8.20.0",
+        "@types/react": "^18.2.78",
+        "eslint-config-phylopic": "*",
+        "typescript": "^5.4.5",
+        "vitest": "^5.0.0"
+    },
+    "engines": {
+        "node": "24.x"
+    },
+    "license": "MIT",
+    "name": "@phylopic/curate",
+    "private": true,
+    "scripts": {
+        "clean": "rm -rf .next && rm -rf .swc && rm -rf .turbo && rm -rf node_modules",
+        "dev": "next dev -p 3005 -H 127.0.0.1",
+        "dev:local": "node scripts/devLocal.mts",
+        "lint": "TIMING=1 eslint --fix ./**/*.[jt]s",
+        "test": "vitest --watch=false",
+        "typecheck": "tsc --noEmit"
+    },
+    "version": "0.1.0"
+}

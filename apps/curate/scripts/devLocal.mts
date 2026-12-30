@@ -1,0 +1,79 @@
+/** Runs the API against a disposable database and storage with sample data. Nothing here touches live data. */
+import { spawn } from "node:child_process"
+import { randomUUID } from "node:crypto"
+import { createRequire } from "node:module"
+import { fileURLToPath } from "node:url"
+import pg from "pg"
+import { startLocalPostgres } from "../../../packages/source-client/testing/localPostgres.mts"
+import { startLocalS3 } from "../../../packages/source-client/testing/localS3.mts"
+
+const [postgres, s3] = await Promise.all([startLocalPostgres(), startLocalS3()])
+let exitCode = 1
+try {
+    const client = new pg.Client({
+        database: "phylopic-source",
+        host: postgres.host,
+        port: postgres.port,
+        user: postgres.superuser,
+    })
+    await client.connect()
+    const contributor = randomUUID()
+    await client.query("INSERT INTO contributor (uuid, name, email) VALUES ($1, 'Sample Contributor', $2)", [
+        contributor,
+        "contributor@example.com",
+    ])
+    let parent: string | null = null
+    for (const text of ["Pan-Biota", "Animalia", "Chordata", "Mammalia"]) {
+        const uuid: string = randomUUID()
+        await client.query("INSERT INTO node (uuid, names, parent_uuid) VALUES ($1, $2, $3)", [
+            uuid,
+            JSON.stringify([[{ class: "scientific", text }]]),
+            parent,
+        ])
+        parent = uuid
+    }
+    await client.end()
+    s3.objects.set(`uploads.phylopic.org/files/${"a".repeat(64)}`, {
+        body: Buffer.from(
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100"><ellipse cx="100" cy="50" rx="90" ry="40"/></svg>',
+        ),
+        modified: new Date(),
+        tags: {
+            contributor,
+            created: new Date().toISOString(),
+            identifier: `phylopic.org/nodes/${parent}`,
+            license: "https://creativecommons.org/publicdomain/zero/1.0/",
+            status: "submitted",
+        },
+        type: "image/svg+xml",
+    })
+    const token = process.env.CURATE_API_TOKEN ?? "local"
+    console.info(`Local curation API with sample data. Token: ${token}`)
+    // Ctrl+C reaches the child too; wait for it to exit, then clean up below.
+    process.on("SIGINT", () => undefined)
+    const next = createRequire(import.meta.url).resolve("next/dist/bin/next")
+    const child = spawn(process.execPath, [next, "dev", "-p", process.env.PORT ?? "3005", "-H", "127.0.0.1"], {
+        cwd: fileURLToPath(new URL("..", import.meta.url)),
+        env: {
+            ...process.env,
+            CURATE_API_TOKEN: token,
+            CURATE_LOCAL: "1",
+            PGHOST: postgres.host,
+            PGPORT: String(postgres.port),
+            PGUSER: postgres.user,
+            S3_ACCESS_KEY_ID: "local",
+            S3_ENDPOINT: s3.endpoint,
+            S3_REGION: "us-west-2",
+            S3_SECRET_ACCESS_KEY: "local",
+        },
+        stdio: "inherit",
+    })
+    process.on("SIGTERM", () => child.kill("SIGTERM"))
+    exitCode = await new Promise<number>((resolve, reject) => {
+        child.once("error", reject)
+        child.once("exit", code => resolve(code ?? 0))
+    })
+} finally {
+    await Promise.all([postgres.stop(), s3.stop()])
+}
+process.exit(exitCode)

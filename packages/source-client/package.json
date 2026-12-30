@@ -62,7 +62,8 @@
         "build": "tsup src/index.ts --format esm,cjs --dts --external @aws-sdk/client-s3 @phylopic/source-models @phylopic/utils @phylopic/utils/svg @phylopic/utils-aws jsonwebtoken next pg uuid",
         "clean": "rm -rf .turbo && rm -rf node_modules && rm -rf dist",
         "dev": "tsup src/index.ts --format esm,cjs --watch --dts --external @aws-sdk/client-s3 @phylopic/source-models @phylopic/utils @phylopic/utils/svg @phylopic/utils-aws jsonwebtoken next pg uuid",
-        "lint": "TIMING=1 eslint --fix src/**/*.ts*"
+        "lint": "TIMING=1 eslint --fix src/**/*.ts*",
+        "test": "vitest --watch=false"
     },
     "types": "./dist/index.d.ts",
     "version": "1.4.8"

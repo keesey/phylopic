@@ -1,0 +1,16 @@
+{
+    "$schema": "https://json.schemastore.org/tsconfig",
+    "compilerOptions": {
+        "baseUrl": ".",
+        "outDir": "dist",
+        "paths": {
+            "~/*": ["src/*"]
+        },
+        "rootDir": ".",
+        "module": "esnext",
+        "target": "ES2017"
+    },
+    "exclude": ["node_modules"],
+    "extends": "@phylopic/tsconfig/next.json",
+    "include": ["middleware.ts", "pages", "src", "tests", "next-env.d.ts"]
+}

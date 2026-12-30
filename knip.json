@@ -27,6 +27,12 @@
                 "~/*": ["src/*"]
             }
         },
+        "apps/curate": {
+            "entry": ["middleware.ts", "pages/**/*.ts", "scripts/*.mts"],
+            "paths": {
+                "~/*": ["src/*"]
+            }
+        },
         "apps/edit": {
             "entry": ["pages/**/*.{ts,tsx}"],
             "paths": {
