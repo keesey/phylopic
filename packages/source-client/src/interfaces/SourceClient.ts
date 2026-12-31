@@ -45,7 +45,8 @@ export type SourceClient = Readonly<{
                 namespace: Namespace,
             ) => Listable<External & { authority: Authority; namespace: Namespace; objectID: ObjectID }, number>
         }
-        images: Readonly<Record<"general" | "specific", Listable<Image & { uuid: UUID }, number>>>
+        /** `clade` includes images of descendants. */
+        images: Readonly<Record<"clade" | "general" | "specific", Listable<Image & { uuid: UUID }, number>>>
         lineage: Listable<Node & { uuid: UUID }, number>
         split(
             newUUID: UUID,

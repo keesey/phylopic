@@ -12,5 +12,5 @@
     },
     "exclude": ["node_modules"],
     "extends": "@phylopic/tsconfig/next.json",
-    "include": ["middleware.ts", "pages", "src", "tests", "next-env.d.ts"]
+    "include": ["mcp/*.mts", "middleware.ts", "pages", "src", "tests", "next-env.d.ts"]
 }

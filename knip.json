@@ -28,7 +28,7 @@
             }
         },
         "apps/curate": {
-            "entry": ["middleware.ts", "pages/**/*.ts", "scripts/*.mts"],
+            "entry": ["mcp/stdio.mts", "middleware.ts", "pages/**/*.ts", "scripts/*.mts"],
             "paths": {
                 "~/*": ["src/*"]
             }

@@ -144,6 +144,21 @@ describe("Postgres writes", () => {
         expect((await source.client.image(IMAGE).get()).specific).toBe(NEW)
     })
 
+    it("lists images of a clade, even if there is a cycle", async () => {
+        const count = async (uuid: string) => {
+            const { clade } = source.client.node(uuid).images
+            const { items } = await clade.page()
+            expect(items).toHaveLength(await clade.totalItems())
+            return items.length
+        }
+        await source.client.image(IMAGE).patch({ general: null, specific: CHILD })
+        expect(await count(CHILD)).toBe(1)
+        expect(await count(ROOT)).toBe(1)
+        expect(await count(OTHER)).toBe(0)
+        await source.admin.query("UPDATE node SET parent_uuid=$1 WHERE uuid=$2", [CHILD, PARENT])
+        expect(await count(PARENT)).toBe(1)
+    })
+
     it("finds images whose general node is outside their lineage", async () => {
         expect(await source.client.images.misgeneralized()).toEqual([IMAGE])
         await source.client.image(IMAGE).patch({ general: ROOT })

@@ -17,6 +17,8 @@ try {
     const client = new pg.Client({
         database: "phylopic-source",
         host: postgres.host,
+        // Default dates are stored without a time zone, and read as UTC.
+        options: "-c timezone=UTC",
         port: postgres.port,
         user: postgres.superuser,
     })
@@ -35,6 +37,23 @@ try {
             parent,
         ])
         parent = uuid
+    }
+    for (const shape of [
+        '<ellipse cx="50" cy="50" rx="45" ry="30"/>',
+        '<path d="M5 95 L50 5 L95 95 Z"/>',
+        '<rect x="10" y="30" width="80" height="40" rx="15"/>',
+    ]) {
+        const uuid = randomUUID()
+        await client.query(
+            "INSERT INTO image (uuid, contributor_uuid, specific_uuid, license) VALUES ($1, $2, $3, 'https://creativecommons.org/publicdomain/zero/1.0/')",
+            [uuid, contributor, parent],
+        )
+        s3.objects.set(`source-images.phylopic.org/images/${uuid}/source`, {
+            body: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${shape}</svg>`),
+            modified: new Date(),
+            tags: {},
+            type: "image/svg+xml",
+        })
     }
     await client.end()
     s3.objects.set(`uploads.phylopic.org/files/${"a".repeat(64)}`, {

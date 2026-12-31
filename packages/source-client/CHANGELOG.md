@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Tests for writes, run against a disposable Postgres database and local S3 stand-in.
 - `transact`, for running several writes in one transaction.
 - `images.misgeneralized()`, for finding images whose general node is not in the lineage of their specific node.
-- `node(uuid).images`, and an option to move children and images in `node(uuid).split()`.
+- `node(uuid).images`, for images of a node or its clade, and an option to move children and images in `node(uuid).split()`.
 
 ### Changed
 

@@ -1,8 +1,8 @@
 # _PhyloPic_ Curation API
 
-This [Next.js](https://nextjs.org/) application is an API for managing data for [_PhyloPic_](https://www.phylopic.org): reviewing submissions, revising taxonomy, and maintaining images. It is meant to be used by AI agents, through an MCP server, under a curator's direction. It has no web pages.
+This [Next.js](https://nextjs.org/) application is an API for managing data for [_PhyloPic_](https://www.phylopic.org): reviewing submissions, revising taxonomy, and maintaining images. It is meant to be used by AI agents, through the [MCP server](#mcp-server) included here, under a curator's direction. It has no web pages.
 
-It is intended to replace the [Editing webapp](../edit). The MCP server is not built yet.
+It is intended to replace the [Editing webapp](../edit).
 
 This app is only meant to be run locally. It is not hosted online.
 
@@ -55,6 +55,36 @@ Both scripts set `TZ=UTC`. Timestamps in the source database have no time zone, 
 
 Database and storage values in `.env.local` take precedence over the shell, which may have `PG*` variables exported for [`publish`](../publish).
 
+## MCP server
+
+The [Model Context Protocol](https://modelcontextprotocol.io) server in [`mcp`](./mcp) gives agents access to the API. For now it can only read. It sends nothing but `GET` requests, and only to this machine.
+
+Claude Code finds it through [`.mcp.json`](../../.mcp.json) when opened in the root of the monorepo, and asks before using it for the first time. Start the API separately, with `yarn dev` or `yarn dev:local`. Other clients can run `node apps/curate/mcp/stdio.mts`. There is no build step.
+
+It takes these from the environment, if set:
+
+| Variable           | Default                                                                       |
+| ------------------ | ----------------------------------------------------------------------------- |
+| `CURATE_API_TOKEN` | The value in `.env.local`, or else `local`, which is the token of `dev:local` |
+| `CURATE_API_URL`   | `http://127.0.0.1:3005`                                                       |
+
+If `.env.local` has a token, start sample data with the same one: `CURATE_API_TOKEN=… yarn dev:local`.
+
+| Tool                                                    | Purpose                                                                                 |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `get_status`                                            | Whether the API is running, with live or sample data                                    |
+| `list_submissions`, `get_submission`                    | The review queue, and a submission with its contributor, node, and lineage              |
+| `view_silhouette`                                       | A picture of a submission or image                                                      |
+| `compare_silhouettes`                                   | A picture of a submission or image beside existing images of the same or related taxa   |
+| `search_nodes`, `resolve_identifiers`                   | Nodes by name or external identifier                                                    |
+| `get_node`, `list_node_children`, `list_node_externals` | A node with its lineage, children, and external links                                   |
+| `get_node_illustration`                                 | General nodes in use for a node's images, and its smallest supertaxon with other images |
+| `list_node_images`, `get_image`                         | Images of a node or clade, and an image's details                                       |
+| `get_contributor`                                       | A contributor, with images and pending submissions, but not their email address         |
+| `list_operations`, `get_operation`                      | The operation log                                                                       |
+
+Viewing BMP files requires [ImageMagick](https://imagemagick.org), which [`publish`](../publish) also needs.
+
 ## Authentication
 
 Every route under `/api` requires the header `Authorization: Bearer {CURATE_API_TOKEN}`. This is enforced in [`middleware.ts`](./middleware.ts), so new routes are covered automatically. If no token is configured, all requests are denied.
@@ -63,21 +93,22 @@ Every route under `/api` requires the header `Authorization: Bearer {CURATE_API_
 
 Lists return `{ items, next }`. To get the next page, send `next` as `page`. Single records return `{ data, fingerprint }`.
 
-| Route (under `/api`)                                                  | Returns                                                                   |
-| --------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| `status`                                                              | Whether the database and storage are reachable, and are `live` or `local` |
-| `submissions`                                                         | Submissions, optionally with a `status` of `submitted` or `incomplete`    |
-| `submissions/{hash}`, `submissions/{hash}/file`                       | A submission, and its image file                                          |
-| `images`, `images/{uuid}`, `images/{uuid}/file`                       | Images, and their source files                                            |
-| `nodes`, `nodes/{uuid}`                                               | Nodes                                                                     |
-| `nodes/search?text=`                                                  | Nodes with matching names                                                 |
-| `nodes/resolve?identifier=`                                           | Nodes linked to external identifiers (may be repeated)                    |
-| `nodes/{uuid}/children`, `…/externals`, `…/lineage`                   | A node's children, external links, and lineage                            |
-| `nodes/{uuid}/images?role=`                                           | Images with the node as their `specific` (default) or `general` node      |
-| `externals`, `externals/{authority}`, `…/{namespace}`, `…/{objectID}` | External links                                                            |
-| `contributors`, `contributors/{uuid}`, `…/images`, `…/submissions`    | Contributors, without their email addresses                               |
-| `fundraiser?campaign=`                                                | A fundraiser campaign                                                     |
-| `operations?target=`, `operations/{id}`                               | The [operation log](#operation-log)                                       |
+| Route (under `/api`)                                                  | Returns                                                                                 |
+| --------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `status`                                                              | Whether the database and storage are reachable, and are `live` or `local`               |
+| `submissions`                                                         | Submissions, optionally with a `status` of `submitted` or `incomplete`                  |
+| `submissions/{hash}`, `submissions/{hash}/file`                       | A submission, and its image file                                                        |
+| `images`, `images/{uuid}`, `images/{uuid}/file`                       | Images, and their source files                                                          |
+| `nodes`, `nodes/{uuid}`                                               | Nodes                                                                                   |
+| `nodes/search?text=`                                                  | Nodes with matching names                                                               |
+| `nodes/resolve?identifier=`                                           | Nodes linked to external identifiers (may be repeated)                                  |
+| `nodes/{uuid}/children`, `…/externals`, `…/lineage`                   | A node's children, external links, and lineage                                          |
+| `nodes/{uuid}/images?role=`                                           | Images with the node as their `specific` (default) or `general` node, or in its `clade` |
+| `nodes/{uuid}/illustration`                                           | How a node is illustrated, for choosing a general node                                  |
+| `externals`, `externals/{authority}`, `…/{namespace}`, `…/{objectID}` | External links                                                                          |
+| `contributors`, `contributors/{uuid}`, `…/images`, `…/submissions`    | Contributors, without their email addresses                                             |
+| `fundraiser?campaign=`                                                | A fundraiser campaign                                                                   |
+| `operations?target=`, `operations/{id}`                               | The [operation log](#operation-log)                                                     |
 
 ## Writing
 

@@ -14,3 +14,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Emails to contributors, including when rejecting a submission.
 - Fingerprints, to refuse a change based on an outdated read.
 - Dry runs, an operation log, and undoing operations.
+- Read-only MCP server, with tools for reviewing submissions, comparing silhouettes, and searching the taxonomic tree.
+- Routes for the images of a clade, and for how a node is illustrated.

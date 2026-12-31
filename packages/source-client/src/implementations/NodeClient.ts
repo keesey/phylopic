@@ -17,6 +17,7 @@ import type { Listable } from "../interfaces"
 import type { PGClientProvider } from "../interfaces/PGClientProvider"
 import type { SourceClient } from "../interfaces/SourceClient"
 import { ExternalClient } from "./ExternalClient"
+import { CladeImagesClient } from "./CladeImagesClient"
 import { ImagesClient } from "./ImagesClient"
 import { NodeExternalsClient } from "./NodeExternalsClient"
 import { NodeLineageClient } from "./NodeLineageClient"
@@ -47,6 +48,7 @@ export class NodeClient extends PGPatcher<Node & { uuid: UUID }> implements Retu
             [{ column: "parent_uuid", type: "uuid", value: uuid }],
         )
         this.images = {
+            clade: new CladeImagesClient(provider, uuid),
             general: new ImagesClient(provider, [{ column: "general_uuid", type: "uuid", value: uuid }]),
             specific: new ImagesClient(provider, [{ column: "specific_uuid", type: "uuid", value: uuid }]),
         }
@@ -104,7 +106,7 @@ export class NodeClient extends PGPatcher<Node & { uuid: UUID }> implements Retu
         ) => Listable<External & { authority: Authority; namespace: Namespace; objectID: ObjectID }, number>
     }
     readonly lineage: Listable<Node & { uuid: UUID }, number>
-    readonly images: Readonly<Record<"general" | "specific", Listable<Image & { uuid: UUID }, number>>>
+    readonly images: Readonly<Record<"clade" | "general" | "specific", Listable<Image & { uuid: UUID }, number>>>
     async patch(value: Partial<Node & { uuid: UUID }>) {
         await this.withValidParent(value.parent, () => super.patch(value))
     }

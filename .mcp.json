@@ -1,0 +1,8 @@
+{
+    "mcpServers": {
+        "phylopic-curate": {
+            "args": ["apps/curate/mcp/stdio.mts"],
+            "command": "node"
+        }
+    }
+}
