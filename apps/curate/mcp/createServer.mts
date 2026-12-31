@@ -361,16 +361,35 @@ export const createServer = (api: CurationAPI) => {
         },
     )
 
+    /** If the taxon of a submission has no node yet, this is its closest supertaxon that does. */
+    const findComparisonNode = async (subject: Target): Promise<{ exact: boolean; node?: string }> => {
+        if (subject.type === "image") {
+            const { data } = await api.json<Single<ImageRecord>>(path("images", subject.uuid))
+            return { exact: true, node: data.specific }
+        }
+        const { data } = await api.json<Single<Submission>>(path("submissions", subject.hash))
+        const node = await findSubmissionNode(data)
+        if (node) {
+            return { exact: !data.newTaxonName, node: node.uuid }
+        }
+        if (!data.identifier || data.identifier.startsWith(NODE_PREFIX)) {
+            return { exact: false }
+        }
+        // The external database may be unavailable, which should not prevent showing the submission.
+        const lineage = await api
+            .json<List<Readonly<{ node: NodeRecord | null }>>>("taxa/lineage", { identifier: data.identifier })
+            .catch((e: unknown) => {
+                if (e instanceof APIError) {
+                    return null
+                }
+                throw e
+            })
+        return { exact: false, node: lineage?.items.find(item => item.node)?.node?.uuid }
+    }
+
     /** Closest relatives first: the same taxon, then its descendants, then its closest illustrated supertaxon. */
     const findComparisons = async (subject: Target, count: number) => {
-        const node =
-            subject.type === "image"
-                ? (await api.json<Single<ImageRecord>>(path("images", subject.uuid))).data.specific
-                : (
-                      await findSubmissionNode(
-                          (await api.json<Single<Submission>>(path("submissions", subject.hash))).data,
-                      )
-                  )?.uuid
+        const { exact, node } = await findComparisonNode(subject)
         if (!node) {
             return { found: [], total: 0 }
         }
@@ -379,8 +398,12 @@ export const createServer = (api: CurationAPI) => {
         )
         const found = new Map<string, string>()
         for (const [uuid, role, relation] of [
-            [node, "specific", "same specific node"],
-            [node, "clade", "descendant of the specific node"],
+            [node, "specific", exact ? "same specific node" : "closest supertaxon in the source data"],
+            [
+                node,
+                "clade",
+                exact ? "descendant of the specific node" : "within the closest supertaxon in the source data",
+            ],
             [closestIllustratedAncestor?.node.uuid, "clade", "closest illustrated supertaxon"],
         ] as const) {
             let next: number | string | undefined
@@ -405,7 +428,7 @@ export const createServer = (api: CurationAPI) => {
 
     register(
         "compare_silhouettes",
-        `Shows a submission or image (number 1) beside others in one numbered picture, all at the same size, and measures how closely the outline of each matches it. outlineMatch.percent ignores position, size, rotation, mirroring, color, and slight differences at the edges. Copies score 99 or more. outlineMatch.interiorDifference tells how much the markings inside differ: images with different patterns are not duplicates, even if their outlines match. By default, the others are existing images of the same taxon, then of its descendants, then of its closest illustrated supertaxon. To see more, list them with list_node_images and pass their UUIDs, up to ${MAX_TILES - 1} at a time.`,
+        `Shows a submission or image (number 1) beside others in one numbered picture, all at the same size, and measures how closely the outline of each matches it. outlineMatch.percent ignores position, size, rotation, mirroring, color, and slight differences at the edges. Copies score 99 or more. outlineMatch.interiorDifference tells how much the markings inside differ: images with different patterns are not duplicates, even if their outlines match. By default, the others are existing images of the same taxon, then of its descendants, then of its closest illustrated supertaxon. If the taxon has no node yet, its closest supertaxon that has one is used instead. To see more, list them with list_node_images and pass their UUIDs, up to ${MAX_TILES - 1} at a time.`,
         {
             others: z
                 .array(z.string().uuid())
@@ -425,7 +448,7 @@ export const createServer = (api: CurationAPI) => {
                 return [
                     text({
                         items: [{ number: 1, ...subject, ...describeRendering(rendering) }],
-                        note: "There are no existing images to compare with, or the taxon is not in the source data.",
+                        note: "There are no existing images to compare with, or neither the taxon nor any supertaxon of it could be found in the source data.",
                     }),
                     picture(rendering.png),
                 ]

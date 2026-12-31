@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Routes for the images of a clade, and for how a node is illustrated.
 - Search and lineages of external taxonomic databases (GBIF, NCBI, the Open Tree of Life, and the Paleobiology Database), with the nodes linked to them.
 - Measurement of how closely outlines match, for finding duplicates.
+- Comparison of submissions for taxa without nodes, using their closest supertaxon.
 - Guide for agents, by task. They inform and advise the curator, who reviews every submission.
 - `.env.example`, documenting the configuration.
 - Importing a taxon that its database considers a synonym is refused, instead of creating a child of the accepted taxon.

@@ -7,7 +7,7 @@ import { mkdir, writeFile } from "node:fs/promises"
 import type { AddressInfo } from "node:net"
 import { fileURLToPath } from "node:url"
 import sharp from "sharp"
-import { afterAll, beforeAll, describe, expect, it } from "vitest"
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
 import { createServer } from "../mcp/createServer.mts"
 import { CurationAPI } from "../mcp/CurationAPI.mts"
 import { ANIMALIA, call, CC0, CHORDATA, CONTRIBUTOR, HASH, IMAGE, METAZOA, ROOT, UPLOAD, useAPI } from "./setup"
@@ -224,6 +224,39 @@ describe("MCP server", () => {
         expect(data.items[2].outlineMatch.percent).toBeGreaterThanOrEqual(99)
         expect(data.items[1].outlineMatch.percent).toBeLessThan(95)
         expect((await sharp(png).metadata()).width).toBeGreaterThan(900)
+    })
+
+    it("compares a submission of a taxon without a node with images of its closest supertaxon", async () => {
+        setImageFile(IMAGE, svg('<circle cx="50" cy="50" r="40"/>'))
+        await addImage(METAZOA)
+        const args = { subject: { hash: HASH, type: "submission" } }
+        const expected = [
+            { hash: HASH, number: 1 },
+            { number: 2, relation: "closest supertaxon in the source data", uuid: OTHER_IMAGE },
+        ]
+        const { fetch } = globalThis
+        const usage = { key: 2, kingdom: "Animalia", kingdomKey: 1, scientificName: "Zoon" }
+        let status = 200
+        vi.stubGlobal("fetch", async (...args: Parameters<typeof fetch>) =>
+            String(args[0]).startsWith("https://api.gbif.org/") ? Response.json(usage, { status }) : fetch(...args),
+        )
+        setSubmission({
+            body: svg('<rect width="100" height="100"/>'),
+            tags: { identifier: "gbif.org/species/2" },
+        })
+        try {
+            expect((await use("compare_silhouettes", args)).data.items.slice(0, 2)).toMatchObject(expected)
+            status = 500
+            expect((await use("compare_silhouettes", args)).data).toMatchObject({
+                items: [{ hash: HASH }],
+                note: expect.any(String),
+            })
+        } finally {
+            vi.unstubAllGlobals()
+        }
+        // A new name comes with the identifier of its parent.
+        setSubmission({ tags: { identifier: "gbif.org/species/1", newTaxonName: "Zoon" } })
+        expect((await use("compare_silhouettes", args)).data.items.slice(0, 2)).toMatchObject(expected)
     })
 
     it("does not compare an image with itself, and copes with a missing file", async () => {

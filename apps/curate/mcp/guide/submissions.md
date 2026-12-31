@@ -49,6 +49,7 @@ Put any such sign at the top of your report. If it is unclear whether AI generat
 
 - The license must be one that the source permits. A silhouette traced from someone else's photograph or drawing depends on the license of that work.
 - Accepted entries credit sources in forms such as `Jane Doe (silhouette), John Roe (photograph)`, `Jane Doe (original photograph)`, or `Jane Doe (modified)`.
+- **Credit to someone else:** only the author, or whoever holds the rights, can release a work under a license. If `attribution` names an artist who is not the contributor, look up the artist and the original. Report whether you found the license stated by the artist or publisher. If not, draft an email asking where the picture came from and where its license is stated. This matters most for a professional artist, and for CC0 or the public domain, which give up all rights.
 - **Point out** an attribution that names someone other than the contributor without saying how the work may be used, a source that you could not check, or a resemblance to a well-known artwork or logo.
 - If the source is a figure in a paper, look for who made the illustration, who may not be an author. Check the figure's caption, the Acknowledgments, and the Author Contributions. Often it is not stated. In that case, credit the authors of the paper, and say in your report that you looked.
 - Never conclude that someone copied a work from resemblance alone. State what you saw, with links.
@@ -81,6 +82,7 @@ Compare the format of the original files: `file.type` in the results of `compare
 Judge what an outline can show: proportions, posture, number and position of limbs, fins, horns, or leaves, and the features that set the taxon apart from its relatives.
 
 - Look up diagnostic features in reliable sources. Wikipedia is an excellent place to start. Do not rely on memory, or on a common name.
+- **Consider the life stage.** Larvae and other young often look nothing like the adult, so a shape that seems wrong or crude may be an accurate larva. Look for hints in the contributor's name and other work (`get_contributor`). Compare it with published pictures of that stage, not only with the adults in PhyloPic, and say which stage you think it is. For marine fishes, [_Early Stages of Fishes in the Western North Atlantic Ocean_](https://www.nafo.int/Portals/0/PDFs/fahay/front-vol1.pdf) is a good source.
 - For extinct taxa, differing reconstructions are normal. Object only to what contradicts known material or well-supported relatives, such as a wrong number of digits or a pose that the joints do not allow.
 - If it shows a _different_ taxon well, recommend changing its identification, not rejecting it. Say which taxon and why.
 - If the outline cannot confirm the species but fits it, that is acceptable. Say so.
@@ -100,6 +102,8 @@ General node: <two or three candidates (name, UUID, or "none"), with the evidenc
 Other suggestions: <names, links, or parents to correct>
 Sources: <links>
 ```
+
+An identification to a genus or family is not always too general. For example, many fish larvae can only be identified that far. Say so if a source supports it.
 
 If the identification is too general, also draft an email for the reviewer to edit, asking the contributor whether they can be more specific. Say what you can already tell from the image, and ask what they based it on.
 
