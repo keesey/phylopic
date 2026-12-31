@@ -34,7 +34,8 @@ const convertBMP = (data: Buffer) =>
 /** Opens a file for drawing at a given size. */
 export const openImage = async ({ data, type }: SourceFile, size: number) => {
     const input = type === "image/bmp" ? await convertBMP(data) : data
-    const metadata = await sharp(input).metadata()
+    // Reading the size of a very large vector file is harmless, since it is not drawn at that size.
+    const metadata = await sharp(input, { limitInputPixels: false }).metadata()
     const { height, width } = metadata
     // Vector files are drawn at the size needed, instead of being enlarged afterward.
     const density =

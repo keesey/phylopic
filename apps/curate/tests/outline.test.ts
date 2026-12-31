@@ -34,8 +34,30 @@ describe("matchOutlines", () => {
         expect((await match(ORIGINAL, flat, "image/png")).percent).toBeGreaterThanOrEqual(99)
     })
 
+    it("reports different markings inside matching outlines", async () => {
+        const patterned = svg(`${SHAPE}/><circle cx="90" cy="38" r="6" fill="#fff"/>`)
+        const result = await match(ORIGINAL, patterned)
+        expect(result.percent).toBe(100)
+        expect(result.interiorDifference).toBeGreaterThan(1)
+        expect((await match(patterned, patterned)).interiorDifference).toBe(0)
+    })
+
     it("tells different shapes apart", async () => {
         expect((await match(ORIGINAL, svg('<ellipse cx="100" cy="50" rx="90" ry="30"/>'))).percent).toBeLessThan(90)
+    })
+
+    it("sees past a white page that is drawn behind the shape", async () => {
+        const page = '<rect x="5" y="5" width="190" height="92" fill="#fff"/>'
+        expect((await match(ORIGINAL, svg(`${page}${SHAPE}/>`))).percent).toBeGreaterThanOrEqual(99)
+    })
+
+    it("keeps the details of a small drawing on a large canvas", async () => {
+        const shrink = (content: string) => svg(`<g transform="translate(120 40) scale(0.1)">${content}</g>`)
+        const original = shrink(`${SHAPE}/>`)
+        expect((await match(ORIGINAL, original)).percent).toBeGreaterThanOrEqual(99)
+        // The difference is a notch less than a pixel wide before enlargement.
+        const notched = shrink(`${SHAPE}/><path d="M60 24 L66 52 L74 22 Z" fill="#fff"/>`)
+        expect((await match(original, notched)).percent).toBeLessThan(99)
     })
 
     it("has no outline for a blank image", async () => {

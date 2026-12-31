@@ -15,6 +15,16 @@ export const parseNames = (value: unknown, field = "names"): readonly Nomen[] =>
     return normalizeNomina(names)
 }
 
+/**
+ * A genus (and perhaps a subgenus), a specific epithet, and an infraspecific one, perhaps after its rank.
+ * Lowercase words that begin an author's name, or end a virus's, are not epithets.
+ */
+const TRINOMIAL =
+    /^[×x]?\s*\p{Lu}[\p{Ll}-]+\s+(?:\(\p{Lu}[\p{Ll}-]+\)\s+)?(?:[×x]\s*)?[\p{Ll}-]+\s+(?:(?:subspecies|subsp|ssp|variety|var|subvar|forma|form|f|subf|morph|ab)\.?\s+)?(?!(?:auct|da|de|del|den|der|des|di|du|et|ex|la|le|nec|non|sensu|ter|van|virus|von|zu|zur)(?![\p{L}-]))[\p{Ll}-]{2,}(?![\p{L}.])/u
+
+/** Whether a name has the form of a subspecies, variety, or form. */
+export const isTrinomial = (name: string) => TRINOMIAL.test(name.trim())
+
 export const hasName = (names: readonly Nomen[], name: Nomen) => {
     const text = stringifyNomen(name).toLowerCase()
     return names.some(other => stringifyNomen(other).toLowerCase() === text)

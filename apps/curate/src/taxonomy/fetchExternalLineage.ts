@@ -2,6 +2,7 @@ import { isDefined, type ObjectID } from "@phylopic/utils"
 import { HTTPError } from "~/http/HTTPError"
 import type { ExternalID } from "~/records/records"
 import packageJson from "../../package.json"
+import { isTrinomial } from "./names"
 
 export type ExternalTaxon = ExternalID & Readonly<{ names: readonly string[]; title: string }>
 
@@ -102,7 +103,8 @@ const fetchOTOL = async (objectID: ObjectID): Promise<ExternalLineage> => {
         createAncestors: true,
         taxa: [taxon, ...(taxon.lineage ?? [])].map(({ name, ott_id, synonyms = [], unique_name }) => ({
             authority: "opentreeoflife.org",
-            names: [name, ...synonyms],
+            // A subspecies is never a synonym of its species.
+            names: [name, ...(isTrinomial(name) ? synonyms : synonyms.filter(synonym => !isTrinomial(synonym)))],
             namespace: "taxonomy",
             objectID: String(ott_id),
             title: unique_name || name,

@@ -24,7 +24,7 @@ An external taxon links to only one node. A wrong link misleads both searches an
 2. Compare them with those of the node. Homonyms are the most common cause of wrong links.
 3. Propose the right node. If there is none, propose removing the link.
 
-A synonym's identifier may link to the node for the accepted taxon. That is not an error.
+A synonym's identifier may link to the node for the accepted taxon. That is not an error, unless the identifier is for a subspecies and the node is its species. PhyloPic never treats those as synonyms, even if the database does. Propose linking it to the node for the subspecies, or removing the link if there is none.
 
 ## Editing an image's details
 

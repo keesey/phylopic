@@ -6,15 +6,22 @@ Changes here affect every descendant and every image of them. Propose the smalle
 
 ## Nomenclature
 
-Which code applies depends on the organism:
+**Favor the PhyloCode (ICPN) above the other codes.** If a clade name has been established under it, use that name with its phylogenetic definition, even if a rank-based code or a database prefers another name or applies the same name to a different group. Keep the other names of the same clade as synonyms. The one exception is for total clades, which always use panclade names, as described below.
 
-| Organisms                | Code                                                       |
-| ------------------------ | ---------------------------------------------------------- |
-| Animals                  | ICZN                                                       |
-| Algae, fungi, and plants | ICNafp, and ICNCP for cultivated plants                    |
-| Bacteria and archaea     | ICNP                                                       |
-| Viruses                  | ICVCN                                                      |
-| Clades of any kind       | PhyloCode (ICPN), if the name was established or converted |
+- Look for the name in [RegNum](https://www.phyloregnum.org/), the PhyloCode's registry, and in _Phylonyms_ (2020), which established many widely used names. Cite the definition. A phylogenetic definition published elsewhere is useful evidence, but does not by itself establish a name under the PhyloCode.
+- Apply the definition to a current phylogeny to find which node the name belongs to. The definition fixes the name, not the list of members, so the members may change as the phylogeny does.
+- The PhyloCode does not govern the names of species or of anything below them. Use the rank-based codes for those, and for clades with no name established under the PhyloCode.
+
+Among the rank-based codes, which one applies depends on the organism:
+
+| Organisms                | Code                                    |
+| ------------------------ | --------------------------------------- |
+| Animals                  | ICZN                                    |
+| Algae, fungi, and plants | ICNafp, and ICNCP for cultivated plants |
+| Bacteria and archaea     | ICNP                                    |
+| Viruses                  | ICVCN                                   |
+
+Under these codes:
 
 - The oldest available name usually has priority, but codes protect some later names. Follow current usage in specialist literature instead of applying priority yourself.
 - The same name may be used under different codes for unrelated taxa. Distinguish them by authorship.
@@ -25,24 +32,34 @@ Which code applies depends on the organism:
 A name can refer to different clades in different works. Before moving anything, find out which is meant:
 
 - A **crown** clade is the last common ancestor of living members, with all its descendants.
-- A **total** clade is everything closer to that crown than to any other living group. PhyloPic names these with `pan-`, as in `pan-Canidae`.
+- A **total** clade is everything closer to that crown than to any other living group. See _Total clades_, below.
 - Many ranked names have no phylogenetic definition, only a type. Say how the source uses the name.
+- If the name is established under the PhyloCode, its definition there decides which clade is meant.
 
 If a fossil falls outside a crown clade, it may belong in the total clade instead.
+
+### Total clades
+
+**Always use a panclade name as the canonical name of a total clade,** even if it is informal. This comes before every other rule about names, including the preference for names established under the PhyloCode.
+
+- **Formal:** if a panclade name is established under the PhyloCode, use it, with a capital: `Pan-Testudines`.
+- **Informal:** otherwise, add a lowercase `pan-` to the name of the crown clade: `pan-Canidae`. It does not need to have been published.
+- Keep any other name for the total clade as a synonym, even if it is better known or is itself established under the PhyloCode. First make sure that it refers to the total clade, and not to a slightly smaller or larger group.
+- Use these names only for total clades. The rest of the name must be that of the crown clade, so there is no panclade name for a group that is entirely extinct.
 
 ### Ranks
 
 Ranks are not stored as such and do not determine placement. Do not add a node only to fill a rank, and do not remove one only because it has no rank.
 
 - **Variants** (breeds, cultivars, color forms): a child of the species or subspecies, named by its common name, in the plural for breeds: `Tibetan terriers`.
-- **Subspecies:** a child of its species. Create one only if the image is identified to it and it is currently recognized. The one with the same name as the species, such as `Canis familiaris familiaris`, is a separate node.
+- **Subspecies:** a child of its species. Create one only if the image is identified to it and it is currently recognized. The one with the same name as the species, such as `Canis familiaris familiaris`, is a separate node. **A subspecies is never a synonym of its species.** Some databases list trinomials as synonyms of binomials, but PhyloPic never does. Do not add a trinomial to the names of a species' node, or link a subspecies' identifier to it.
 - **Species:** follow the current specialist checklist for the group.
 - **Hybrids:** a node has one parent, so place a hybrid under the smallest clade that contains both parent species. Some existing ones are under the parent species that was considered primary. Suggest moving one if you come across it.
 - **Species groups and complexes:** acceptable if named in the literature. Prefer clades to groups based only on similarity.
 - **Genera:** changing a genus changes the canonical name of its species. Keep the old combination as a synonym.
 - **Subgenera:** written as `Canis (Canis)`. These and other clades within a genus are useful where the genus is large.
 - **Families, and tribes, subfamilies, and superfamilies:** in zoology these share a type genus and a standard ending. A change in ending may be only a change of rank, not a different clade.
-- **Above families:** names vary the most here. Match by content, not by name.
+- **Above families:** names vary the most here. Use the PhyloCode definition if there is one. Otherwise, match by content, not by name.
 
 ## Hierarchy
 
@@ -75,8 +92,8 @@ Merge two nodes only if they are the same taxon under different names.
 
 1. Confirm it with a source. Databases treat many names as synonyms for convenience.
 2. Compare their parents, children, links, and images.
-3. Choose which to keep. It should be the one with the currently accepted name and the better placement. The other's names, children, links, and images move to it, and its UUID continues to lead there.
-4. Do not merge taxa of different kinds, such as a genus and its only species. Those are separate nodes, even if they have the same content at present.
+3. Choose which to keep. It should be the one with the currently accepted name (a panclade name for a total clade, or otherwise the PhyloCode's, if it has one) and the better placement. The other's names, children, links, and images move to it, and its UUID continues to lead there.
+4. Do not merge taxa of different kinds, such as a genus and its only species, or a species and its subspecies, even if a database calls one a synonym of the other. Those are separate nodes, even if they have the same content at present.
 
 ## Splitting
 

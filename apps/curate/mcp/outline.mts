@@ -1,3 +1,4 @@
+import sharp from "sharp"
 import { openImage, type SourceFile } from "./render.mts"
 
 /** A silhouette, with the measurements needed to align it with another. */
@@ -17,6 +18,8 @@ type Shape = Readonly<{
 export type Outline = Readonly<Record<"filled" | "open", Shape>>
 
 export type OutlineMatch = Readonly<{
+    /** How much the area of gaps and markings inside the outlines differs, as a percentage of the whole. */
+    interiorDifference: number
     mirrored: boolean
     /** How much of each shape lies within the other, once aligned, ignoring slight differences at the edges. */
     percent: number
@@ -25,35 +28,43 @@ export type OutlineMatch = Readonly<{
 }>
 
 const TRACE_SIZE = 384
+const MAX_ZOOM = 12
 const COARSE_GRID = 72
 const FINE_GRID = 256
 const RADIANS = Math.PI / 180
 
-/** Finds the shape by transparency if there is any, or else by contrast with the color around the edges. */
+const getContrast = (data: Buffer, background: readonly number[]) => {
+    const values = new Float64Array(data.length / 4)
+    for (let i = 0; i < values.length; ++i) {
+        const alpha = data[i * 4 + 3] / 255
+        values[i] = Math.hypot(...background.map((value, channel) => (data[i * 4 + channel] - value) * alpha))
+    }
+    return values
+}
+
+/** Finds the shape by contrast with the background, or by transparency if it has none, as for white on transparent. */
 const findShape = (data: Buffer, width: number, height: number) => {
     const count = width * height
-    const values = new Float64Array(count)
+    const edges: number[] = []
     let transparent = 0
     for (let i = 0; i < count; ++i) {
-        values[i] = data[i * 4 + 3]
-        transparent += values[i] < 128 ? 1 : 0
-    }
-    if (transparent < count * 0.01) {
-        const edges: number[] = []
-        for (let i = 0; i < count; ++i) {
-            const x = i % width
-            if (x === 0 || x === width - 1 || i < width || i >= count - width) {
-                edges.push(i)
-            }
+        const x = i % width
+        if (x === 0 || x === width - 1 || i < width || i >= count - width) {
+            edges.push(i)
         }
-        const background = [0, 1, 2].map(
-            channel => edges.map(i => data[i * 4 + channel]).sort((a, b) => a - b)[edges.length >> 1],
-        )
-        for (let i = 0; i < count; ++i) {
-            values[i] = Math.hypot(...background.map((value, channel) => data[i * 4 + channel] - value))
-        }
+        transparent += data[i * 4 + 3] < 128 ? 1 : 0
     }
-    const max = values.reduce((a, b) => Math.max(a, b), 0)
+    const hasTransparency = transparent >= count * 0.01
+    // A file with transparency may still have a white page drawn behind the shape, so treat both as white.
+    const background = hasTransparency
+        ? [255, 255, 255]
+        : [0, 1, 2].map(channel => edges.map(i => data[i * 4 + channel]).sort((a, b) => a - b)[edges.length >> 1])
+    let values = getContrast(data, background)
+    const getMax = () => values.reduce((a, b) => Math.max(a, b), 0)
+    if (getMax() < 32 && hasTransparency) {
+        values = Float64Array.from({ length: count }, (_, i) => data[i * 4 + 3])
+    }
+    const max = getMax()
     return max < 32 ? null : values.map(value => (value > max / 2 ? 1 : 0))
 }
 
@@ -122,16 +133,56 @@ const measureShape = (shape: ArrayLike<number>, width: number, height: number): 
     return { angle: Math.atan2(2 * xy, xx - yy) / 2, height, pixels, radius: radius / scale, scale, width, x, y }
 }
 
+type Area = Readonly<{ height: number; left: number; top: number; width: number }>
+
+const readShape = async (file: SourceFile, size: number, area?: Area) => {
+    const { image } = await openImage(file, size)
+    const resized = await image().ensureAlpha().toColorspace("srgb").raw().toBuffer({ resolveWithObject: true })
+    const { data, info } = area
+        ? await sharp(resized.data, { raw: { channels: 4, height: resized.info.height, width: resized.info.width } })
+              .extract(area)
+              .raw()
+              .toBuffer({ resolveWithObject: true })
+        : resized
+    return { height: info.height, shape: findShape(data, info.width, info.height), width: info.width }
+}
+
 /** Returns `null` if the image appears to be blank. */
 export const trace = async (file: SourceFile): Promise<Outline | null> => {
-    const { image } = await openImage(file, TRACE_SIZE)
-    const {
-        data,
-        info: { height, width },
-    } = await image().ensureAlpha().toColorspace("srgb").raw().toBuffer({ resolveWithObject: true })
-    const shape = findShape(data, width, height)
+    let { height, shape, width } = await readShape(file, TRACE_SIZE)
     if (!shape) {
         return null
+    }
+    let [left, top, right, bottom] = [width, height, 0, 0]
+    shape.forEach((value, i) => {
+        if (value) {
+            const x = i % width
+            const y = (i - x) / width
+            left = Math.min(left, x)
+            right = Math.max(right, x)
+            top = Math.min(top, y)
+            bottom = Math.max(bottom, y)
+        }
+    })
+    // Look closer at a small drawing on a large canvas, or its details would be lost.
+    const zoom = Math.min(MAX_ZOOM, TRACE_SIZE / Math.max(right - left + 1, bottom - top + 1))
+    if (zoom > 1.25) {
+        const size = Math.round(TRACE_SIZE * zoom)
+        const margin = 2
+        const rescale = (value: number) => Math.round((value * size) / Math.max(width, height))
+        const area = {
+            left: rescale(Math.max(0, left - margin)),
+            top: rescale(Math.max(0, top - margin)),
+        }
+        // Rounding may leave the enlarged image a pixel short, so stay inside it.
+        const closer = await readShape(file, size, {
+            ...area,
+            height: rescale(Math.min(height, bottom + 1 + margin)) - area.top - 1,
+            width: rescale(Math.min(width, right + 1 + margin)) - area.left - 1,
+        })
+        if (closer.shape) {
+            ;({ height, shape, width } = closer as typeof closer & { shape: typeof shape })
+        }
     }
     return {
         filled: measureShape(fill(shape, width, height), width, height),
@@ -139,7 +190,7 @@ export const trace = async (file: SourceFile): Promise<Outline | null> => {
     }
 }
 
-const matchShapes = (a: Shape, b: Shape): OutlineMatch => {
+const matchShapes = (a: Shape, b: Shape): Omit<OutlineMatch, "interiorDifference"> => {
     const radius = Math.max(a.radius, b.radius)
     const getPixel = ({ height, pixels, scale, width, x, y }: Shape, u: number, v: number) => {
         const px = Math.round(x + u * scale)
@@ -191,9 +242,16 @@ const matchShapes = (a: Shape, b: Shape): OutlineMatch => {
     }
 }
 
+/** The share of the filled outline that is open: patterns, eyes, and gaps. */
+const getOpenShare = ({ filled, open }: Outline) => {
+    const getArea = ({ pixels }: Shape) => pixels.reduce((sum, pixel) => sum + (pixel === 2 ? 1 : 0), 0)
+    return 1 - getArea(open) / getArea(filled)
+}
+
 /** Compares outlines regardless of position, size, rotation, and mirroring. */
 export const matchOutlines = (a: Outline, b: Outline): OutlineMatch => {
     const filled = matchShapes(a.filled, b.filled)
     const open = matchShapes(a.open, b.open)
-    return open.percent > filled.percent ? open : filled
+    const interiorDifference = Math.round(Math.abs(getOpenShare(a) - getOpenShare(b)) * 10_000) / 100
+    return { ...(open.percent > filled.percent ? open : filled), interiorDifference }
 }

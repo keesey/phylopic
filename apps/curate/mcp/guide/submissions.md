@@ -6,11 +6,11 @@ The reviewer may disagree with you. Make that easy: keep what you observed apart
 
 ## Steps
 
-1. `get_submission`: note the contributor, attribution, license, identifier, and `newTaxonName`.
+1. `get_submission`: note the contributor, attribution, license, `identifier`, and `newTaxonName`. If there is a `newTaxonName`, then `identifier`, `node`, and `lineage` are those of its _parent_.
 2. `view_silhouette`: write down what you see _before_ considering the name. Then compare that with the name.
 3. `compare_silhouettes`: look for duplicates, and for traits that relatives share.
 4. Gather evidence on each question below. Answer all of them, even if one already seems to rule the submission out, since the reviewer may not agree with you about it.
-5. Suggest nodes. Read the `nodes` guide. The reviewer has the final say on the specific node, the general node, and everything else recorded about the image.
+5. Suggest nodes. Read the `nodes` guide. The specific node is normally the taxon that the contributor identified. Check whether that identification is too general. The reviewer has the final say on the specific node, the general node, and everything else recorded about the image.
 6. Report, in the format at the end.
 
 Research one submission at a time. If there are several by one contributor, `get_contributor` shows their other work, which often answers questions about attribution.
@@ -55,10 +55,12 @@ Put any such sign at the top of your report. If it is unclear whether AI generat
 
 Use `compare_silhouettes`, which measures how closely each outline matches. It shows only the closest relatives: if `notShown` is not 0, get the rest from `list_node_images` and compare those too. Do not call a submission original until you have checked every image of the same species.
 
-- **Redundant:** its outline matches that of an existing image almost perfectly, apart from simple transformations such as mirroring, rotation, moving, or resizing. Color does not matter. Expect an `outlineMatch` of 99% or more.
-- **Not redundant:** anything else, however similar the subject. A different pose, view, or drawing of the same species is welcome.
+- **Redundant:** both its outline _and_ its interior match those of an existing image almost perfectly, apart from simple transformations such as mirroring, rotation, moving, or resizing. The overall color does not matter. Expect an `outlineMatch.percent` of 99 or more, and an `outlineMatch.interiorDifference` near 0.
+- **Not redundant:** the same outline with a different interior, such as a solid version and a patterned version of the same bird. This is so even if the outlines match by 100%.
+- **Also not redundant:** anything else, however similar the subject. A different pose, view, or drawing of the same species is welcome.
+- **Look at the interiors** of every close match. `interiorDifference` only compares how much of each interior is open, as a percentage of the area. Above about 0.5, the interiors differ. Below that, a small difference may be real, such as an added eye, or may come from how the file was saved. Even at 0, the markings may be in different places, or may differ in shades of gray, which are not measured.
 - **Look closely** at anything from 95% to 99%. It may be an edited copy, or a different picture of a similar pose. Simple shapes, such as a straight snake or a worm, can score this high without being copies. Describe the differences and let the reviewer judge.
-- Name the image that it matches, and give the percentage. In tests on about 100 published images, copies scored at least 99.4%, and different images at most 96.1%.
+- Name the image that it matches, and give the percentage. When all listed images were compared, distinctive outlines that scored 99% or more had the same source picture in every example checked, but most of them had different markings inside, so they were not redundant. Simple shapes, such as round cells, often scored that high without being copies.
 - A low score does not rule out a copy that was cropped or had parts added or moved. Look at the picture as well.
 - If a contributor sends an improved version of their own image, point that out. Replacing the file of the existing image may be better than adding another.
 
@@ -80,10 +82,13 @@ Depicts: <what you saw, before considering the name>
 Findings: <the evidence on each question above, with "unclear" where it is>
 Recommendation: approve | reject | needs your judgment, and why
 Confidence: <high, medium, or low, and what would change it>
-Specific node: <name, UUID>, or the external identifier to import, or the new name and its parent
+Identified as: <the contributor's identification, and whether it is too general>
+Specific node: <name, UUID>, or the external identifier to import, or the new name and its parent. If this differs from the contributor's identification, say why
 General node: <name, UUID>, with the runner-up and why, or "none" and why
 Other suggestions: <names, links, or parents to correct>
 Sources: <links>
 ```
+
+If the identification is too general, also draft an email for the reviewer to edit, asking the contributor whether they can be more specific. Say what you can already tell from the image, and ask what they based it on.
 
 If you recommend rejection, also draft an email for the reviewer to edit. Thank the contributor, give the reason in a sentence or two, say what would make it acceptable, and invite them to resubmit if that is possible. Do not speculate about motives, accuse them of using AI, or mention other contributors. The reviewer decides whether it is sent.

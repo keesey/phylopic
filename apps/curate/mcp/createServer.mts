@@ -177,7 +177,7 @@ export const createServer = (api: CurationAPI) => {
 
     register(
         "get_submission",
-        "Gets a submission with its contributor and, if its taxon is in the source data, that node and its lineage. A null `node` means that accepting it would create one.",
+        "Gets a submission with its contributor and, if its taxon is in the source data, that node and its lineage. A null `node` means that accepting it would create one. If the submission has a `newTaxonName`, `node` and `lineage` are those of the parent that the contributor chose, and accepting it would create a node with that name under it.",
         { hash },
         async ({ hash }) => {
             const { data, fingerprint } = await api.json<Single<Submission>>(path("submissions", hash))
@@ -405,7 +405,7 @@ export const createServer = (api: CurationAPI) => {
 
     register(
         "compare_silhouettes",
-        `Shows a submission or image (number 1) beside others in one numbered picture, all at the same size, and measures how closely the outline of each matches it. outlineMatch.percent ignores position, size, rotation, mirroring, color, and slight differences at the edges. Copies score 99 or more. By default, the others are existing images of the same taxon, then of its descendants, then of its closest illustrated supertaxon. To see more, list them with list_node_images and pass their UUIDs, up to ${MAX_TILES - 1} at a time.`,
+        `Shows a submission or image (number 1) beside others in one numbered picture, all at the same size, and measures how closely the outline of each matches it. outlineMatch.percent ignores position, size, rotation, mirroring, color, and slight differences at the edges. Copies score 99 or more. outlineMatch.interiorDifference tells how much the markings inside differ: images with different patterns are not duplicates, even if their outlines match. By default, the others are existing images of the same taxon, then of its descendants, then of its closest illustrated supertaxon. To see more, list them with list_node_images and pass their UUIDs, up to ${MAX_TILES - 1} at a time.`,
         {
             others: z
                 .array(z.string().uuid())

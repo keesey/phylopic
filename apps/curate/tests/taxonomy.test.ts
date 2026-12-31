@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
+import { isTrinomial } from "~/taxonomy/names"
 import { ANIMALIA, call, CHORDATA, IMAGE, METAZOA, read, REASON, ROOT, useAPI } from "./setup"
 
 const patchNode = async (uuid: string, data: object, more: object = REASON) =>
@@ -187,6 +188,53 @@ describe("taxonomy", () => {
             method: "POST",
         })
         expect(linked.status).toBe(200)
+    })
+
+    it("leaves subspecies out of the synonyms of a species from the Open Tree of Life", async () => {
+        const lineage = [{ name: "Zoon", ott_id: 5, synonyms: ["Zoum"], unique_name: "Zoon" }]
+        const species = {
+            name: "Zoon album",
+            ott_id: 6,
+            synonyms: ["Zoum album", "Zoon album minus", "Zoon (Zoon) album var. minus", "Zoon album de Vries"],
+            unique_name: "Zoon album",
+        }
+        const subspecies = {
+            name: "Zoon album minus",
+            ott_id: 7,
+            synonyms: ["Zoum album minus", "Zoon minus"],
+            unique_name: "Zoon album minus",
+        }
+        vi.stubGlobal("fetch", async (_url: string, { body }: { body: string }) =>
+            Response.json(
+                JSON.parse(body).ott_id === 7
+                    ? { ...subspecies, lineage: [species, ...lineage] }
+                    : { ...species, lineage },
+            ),
+        )
+        const { body } = await call("taxa/lineage", { query: { identifier: "opentreeoflife.org/taxonomy/7" } })
+        expect(body.items.map(({ names }: { names: string[] }) => names)).toEqual([
+            ["Zoon album minus", "Zoum album minus", "Zoon minus"],
+            ["Zoon album", "Zoum album", "Zoon album de Vries"],
+            ["Zoon", "Zoum"],
+        ])
+    })
+
+    it("recognizes trinomials", () => {
+        for (const name of ["Canis lupus dingo", "Felis leo subsp. persica Meyer 1826", "Quercus robur f. alba"]) {
+            expect(isTrinomial(name), name).toBe(true)
+        }
+        for (const name of [
+            "Canis",
+            "Canis lupus",
+            "Canis (Canis) lupus",
+            "Canis lupus Linnaeus 1758",
+            "Mentha × piperita",
+            "Tobacco mosaic virus",
+            "Zoon album van der Berg",
+            "African pygmy",
+        ]) {
+            expect(isTrinomial(name), name).toBe(false)
+        }
     })
 
     it("searches external databases, reporting one that fails", async () => {
