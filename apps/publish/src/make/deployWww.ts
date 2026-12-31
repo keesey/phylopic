@@ -123,7 +123,8 @@ const deployWww = async (build: number) => {
     )
     const deploymentId = await getLatestProductionDeploymentId()
     console.info("Redeploying www production from", deploymentId, "...")
-    await runVercel(["redeploy", deploymentId, "--yes"])
+    // `vercel redeploy` does not accept `--yes`; `--non-interactive` (always passed) is sufficient.
+    await runVercel(["redeploy", deploymentId])
     console.info("www production redeploy finished.")
 }
 

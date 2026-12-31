@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Sanitizing scripts skip SVGs that would be left blank, with a warning.
+- `deployWww` no longer passes `--yes` to `vercel redeploy`, which rejects it.
+- README: recover from a failed `www` redeploy manually, not by running `yarn release` again.
 
 ### Removed
 

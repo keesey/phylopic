@@ -143,13 +143,19 @@ If API cache invalidation fails, `yarn release` still updates `apps/www/.env.loc
 failure is not silent.
 
 If `vercel env add` succeeds but the production redeploy fails, Vercel project env may be ahead of
-the live site. Run `yarn release` again or redeploy manually:
+the live site. Do **not** run `yarn release` again: it would increment the build number to one that has
+no entities, and then delete the entities of the current build. Redeploy manually, then run the final
+image sync:
 
 ```sh
 cd apps/www
 vercel list phylopic-www --environment production --json --limit 1
-vercel redeploy <deployment-id> --yes
+vercel redeploy <deployment-id>
+cd ../publish
+yarn sync # only if the release was part of `yarn make`
 ```
+
+Entities from older builds are left in place until the next successful release removes them.
 
 Do not use `vercel deploy --prod` from this monorepo; the CLI upload exceeds Vercel’s 10 MB request
 limit. Production deploys go through Git (`@phylopic/www/prod`); release only triggers a rebuild of
