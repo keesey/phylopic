@@ -50,6 +50,7 @@ Put any such sign at the top of your report. If it is unclear whether AI generat
 - The license must be one that the source permits. A silhouette traced from someone else's photograph or drawing depends on the license of that work.
 - Accepted entries credit sources in forms such as `Jane Doe (silhouette), John Roe (photograph)`, `Jane Doe (original photograph)`, or `Jane Doe (modified)`.
 - **Point out** an attribution that names someone other than the contributor without saying how the work may be used, a source that you could not check, or a resemblance to a well-known artwork or logo.
+- If the source is a figure in a paper, look for who made the illustration, who may not be an author. Check the figure's caption, the Acknowledgments, and the Author Contributions. Often it is not stated. In that case, credit the authors of the paper, and say in your report that you looked.
 - Never conclude that someone copied a work from resemblance alone. State what you saw, with links.
 
 ## Is it redundant?
@@ -108,8 +109,10 @@ If you recommend rejection, also draft an email for the reviewer to edit. Thank 
 
 Do this only after the reviewer has told you their decision on that submission.
 
-**Accept first, then make corrections.** If the reviewer approves a submission but wants changes, such as to its license or attribution, do not edit the pending submission. That resets its date, and the accepted image would keep the wrong one. Instead:
+**Accept first, then make corrections.** If the reviewer approves a submission but wants changes, such as to its license or attribution, do not edit the pending submission. Instead:
 
 1. Create any nodes that are needed, and link the submission's `identifier` to the node that the reviewer chose.
 2. Accept the submission, with the general node that they chose.
-3. Correct the license, attribution, and anything else on the accepted image, right away.
+3. Correct the license, attribution, file, and anything else on the accepted image, right away.
+
+An image is dated from when it was accepted, not from when it was submitted. That is normal.
