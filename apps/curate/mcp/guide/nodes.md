@@ -40,7 +40,10 @@ Use these steps to find the node for an external taxon, to check that a new name
     - `get_external_lineage` for each database that has it. Prefer the one whose hierarchy best fits the existing tree and current literature. GBIF is broad but mostly ranks from kingdom to species. NCBI has many clades, but only for organisms with molecular data, so it lacks most extinct ones. Open Tree of Life has more clades. The Paleobiology Database is usually best for extinct animals.
     - Note which ancestors have a `node`. Importing from GBIF or NCBI places the new node under the closest one that does, skipping the rest. Importing from the others creates all the ones that are missing, so look for any that exist under another name first.
     - If no database has it, propose a new node with a name and a parent, citing the publication that named it.
-4. **Link equivalents.** Propose links for every database that has the same taxon, not only the one that was imported.
+4. **Link equivalents.** Whenever a node is created or imported, look for the same taxon in _all_ the external databases, not only the one that it came from. Propose links for its synonyms too.
+    - `search_external_taxa` covers GBIF, NCBI, the Open Tree of Life, and the Paleobiology Database. Search for each synonym as well, since the databases often prefer different names.
+    - Nodes are also linked to the [Encyclopedia of Life](https://eol.org) (`eol.org/pages`) and [IRMNG](https://www.irmng.org) (`irmng.org/taxname`), which it does not cover. The Encyclopedia of Life often has several pages for one taxon: use the one with the lowest number.
+    - Wikipedia lists synonyms and common names. Check any that it calls doubtful.
 
 ### Names
 

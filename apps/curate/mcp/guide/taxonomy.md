@@ -62,6 +62,7 @@ Ranks are not stored as such and do not determine placement. Do not add a node o
 - **Hybrids:** a node has one parent, so place a hybrid under the smallest clade that contains both parent species. Some existing ones are under the parent species that was considered primary. Suggest moving one if you come across it.
 - **Species groups and complexes:** acceptable if named in the literature. Prefer clades to groups based only on similarity.
 - **Genera:** changing a genus changes the canonical name of its species. Keep the old combination as a synonym.
+- **Species with no certain genus:** follow the PhyloCode, and use the name of another clade that contains the species as its praenomen, in place of a genus. This is usually the smallest one: `Canini adoxus`. Keep the combinations with genera as synonyms, such as `Eucyon adoxus (Martin 1973)`.
 - **Subgenera:** written as `Canis (Canis)`. These and other clades within a genus are useful where the genus is large.
 - **Families, and tribes, subfamilies, and superfamilies:** in zoology these share a type genus and a standard ending. A change in ending may be only a change of rank, not a different clade.
 - **Above families:** names vary the most here. Use the PhyloCode definition if there is one. Otherwise, match by content, not by name.
