@@ -59,6 +59,7 @@ Put any such sign at the top of your report. If it is unclear whether AI generat
 - If the source is a figure in a paper, look for who made the illustration, who may not be an author. Check the figure's caption, the Acknowledgments, and the Author Contributions. Often it is not stated. In that case, credit the authors of the paper, and say in your report that you looked.
 - **Look for the original on Wikimedia Commons.** Many artists who work on extinct animals have a category there, such as `Category:Mauricio Antón`. Each file's page gives its license, its source, and often the species. Set the original beside the submission, turned the same way.
 - **If it combines several works,** find each one. Each author must be credited, and every license must permit it. Check that they all show the same species: if not, point that out.
+- **If one of a contributor's submissions matches someone else's work,** look for the sources of their others before suggesting that any be accepted, including the ones that name no other artist. Compare each with life reconstructions of the same taxon on Wikimedia Commons, mirrored too. A match in pose can be clear even if `find_similar_silhouettes` finds nothing, since it searches only PhyloPic's images.
 - Never conclude that someone copied a work from resemblance alone. State what you saw, with links.
 
 ## Is it redundant?
