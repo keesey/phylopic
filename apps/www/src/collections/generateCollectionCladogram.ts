@@ -1,4 +1,4 @@
-import type { ImageWithEmbedded, List } from "@phylopic/api-models"
+import type { ImageWithEmbedded, PageWithEmbedded } from "@phylopic/api-models"
 import {
     buildCollectionCladogramTree,
     phylopicCollectionPageUrl,
@@ -13,7 +13,10 @@ const IMAGE_QUERY = {
     embed_specificNode: "true",
 } as const
 
-export const loadAllCollectionImages = async (apiBaseUrl: string, collectionUuid: string): Promise<ImageWithEmbedded[]> => {
+export const loadAllCollectionImages = async (
+    apiBaseUrl: string,
+    collectionUuid: string,
+): Promise<ImageWithEmbedded[]> => {
     const items: ImageWithEmbedded[] = []
     let page = 0
     while (page < 256) {
@@ -26,14 +29,14 @@ export const loadAllCollectionImages = async (apiBaseUrl: string, collectionUuid
         if (!res.ok) {
             throw new Error(`Failed to load collection images (${res.status}).`)
         }
-        const list = (await res.json()) as List & { _embedded?: { items?: ImageWithEmbedded[] } }
-        const batch = list._embedded?.items ?? []
+        const list = (await res.json()) as PageWithEmbedded<ImageWithEmbedded>
+        const batch = list._embedded.items ?? []
         if (!batch.length) {
             break
         }
         items.push(...batch)
         page += 1
-        if (!list._links?.next) {
+        if (!list._links.next) {
             break
         }
     }
