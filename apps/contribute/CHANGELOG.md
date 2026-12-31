@@ -19,6 +19,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+## [2.6.2] - 2026-12-31
+
+### Fixed
+
+- Declare the `axios` dependency.
+
+### Security
+
+- Upgraded `axios` to `1.22.0`.
+- Upgraded `dompurify` to `3.5.3` (via `@phylopic/utils`).
+
 ## [2.6.1] - 2026-11-28
 
 ### Fixed

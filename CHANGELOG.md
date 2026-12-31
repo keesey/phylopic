@@ -19,6 +19,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+## [2.0.84] - 2026-12-31
+
+### Fixed
+
+- `@phylopic/contribute` `2.6.2`: declare the `axios` dependency.
+
+### Removed
+
+- Root `resolutions` pin for `serialize-javascript`, which nothing depends on anymore.
+
+### Security
+
+- `@phylopic/api` `2.16.1`: upgraded `serverless` to `4.50.0` and `serverless-offline` to `14.9.3`, which upgrades `undici` to `6.29.2` and removes `glob` 10 and `cron-parser`.
+- `@phylopic/client-components` `1.0.4`, `@phylopic/contribute` `2.6.2`, `@phylopic/edit` `1.10.9`, `@phylopic/publish` `1.19.1`, `@phylopic/www` `2.18.6`: upgraded `axios` to `1.22.0`.
+- `@phylopic/publish` `1.19.1`: upgraded `probe-image-size` to `7.5.0`.
+- `@phylopic/contribute` `2.6.2`, `@phylopic/edit` `1.10.9`, `@phylopic/publish` `1.19.1`: upgraded `dompurify` to `3.5.3`.
+- `@phylopic/www` `2.18.6`: upgraded `ua-parser-js` to `0.7.42`.
+- Upgraded `vite` to `8.4.6` (CVE-2026-140097) for packages that use `vitest`.
+- Root `resolutions` pin `postcss@8.5.32` (was `8.5.26`), `nanoid@3.3.20` (was `3.3.18`), `fast-uri@3.1.9` (was `3.1.5`), `js-yaml@4.3.3` (was `4.3.2`), `esbuild@0.28.2`, and `zod@4.6.7`.
+- Upgraded `vitest` to `4.1.12` and `5.1.2`, and `@typescript-eslint` packages to `8.79.0`, which upgrades `minimatch` to `11.0.33`.
+- Upgraded other transitive dependencies: `cross-spawn` to `7.1.2`, `postcss-selector-parser` to `7.2.1`, `semver` to `6.3.2` and `7.8.6`, and `ws` to `7.5.16` and `8.23.4`.
+
 ## [2.0.83] - 2026-11-28
 
 ### Security

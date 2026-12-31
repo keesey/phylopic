@@ -30,8 +30,8 @@
         "dotenv": "^16.4.5",
         "eslint-config-phylopic": "*",
         "@apidevtools/swagger-parser": "^12.1.0",
-        "serverless": "^4.40.0",
-        "serverless-offline": "^14.7.4",
+        "serverless": "^4.50.0",
+        "serverless-offline": "^14.9.3",
         "ts-node": "^10.9.2",
         "typescript": "^5.4.5",
         "vitest": "^5.0.0"
@@ -53,5 +53,5 @@
         "predeploy": "yarn test",
         "test": "yarn build:docs && node ./scripts/validate-openapi.mjs"
     },
-    "version": "2.16.0"
+    "version": "2.16.1"
 }

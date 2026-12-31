@@ -19,6 +19,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+## [2.18.6] - 2026-12-31
+
+### Security
+
+- Upgraded `axios` to `1.22.0`.
+- Upgraded `ua-parser-js` to `0.7.42` (via `react-json-view`).
+
 ## [2.18.5] - 2026-11-28
 
 ### Security

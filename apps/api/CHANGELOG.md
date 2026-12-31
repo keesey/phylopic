@@ -19,6 +19,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+## [2.16.1] - 2026-12-31
+
+### Security
+
+- Upgraded `serverless` to `4.50.0`, which upgrades `undici` to `6.29.2` and removes `glob` 10.
+- Upgraded `serverless-offline` to `14.9.3`, which removes `cron-parser`.
+
 ## [2.16.0] - 2026-10-02
 
 ### Added
