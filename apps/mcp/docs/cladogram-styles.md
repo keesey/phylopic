@@ -18,7 +18,7 @@ PhyloPic MCP does **not** render cladograms. It provides taxonomy, images, and t
 
 **Reference layout code (optional):** `@phylopic/diagrams` implements **basic** rail/column layout (`basicCladogramLayout.ts`, `renderCollectionCladogramSvg`) and **radial** layout (`radialCladogramLayout.ts`, **`buildRadialCladogramLayout`**, **`renderRadialCladogramSvg`**, unit-tested). MCP **`layout_radial_cladogram`** returns the same geometry JSON; **`extract_newick_subclade`** cuts weighted subclades from a parent Newick string.
 
-**Local radial CLI:** thin **`apps/mcp/scripts/render-newick-radial.mts`** (env + write file); pipeline in **`renderRadialCladogramFromTree`** and **`resolveLabeledTipRadialSilhouettes`**. Other experiment outputs stay outside git unless we add a gallery later.
+**Local radial CLI:** thin **`apps/mcp/scripts/render-newick-radial.mts`** (env + write file); pipeline in **`renderRadialCladogramFromTree`**. **Labeled-tip mode** (≤72 tips or `forceTipLabels`): **`resolveLabeledTipRadialSilhouettes`** (SRC catalog, tip picks, clade rim). **Clade-key mode** (>72 tips): layout + **`selectRadialLegendClades`**, then **`resolveRadialLegendCladeUuids`** / legend silhouettes only—**no per-tip resolve or SRC catalog**. Other experiment outputs stay outside git unless we add a gallery later.
 
 ---
 

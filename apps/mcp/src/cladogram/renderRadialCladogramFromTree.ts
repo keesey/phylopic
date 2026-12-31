@@ -1,5 +1,6 @@
 import {
     buildRadialCladogramLayout,
+    RADIAL_CLADE_KEY_TIP_THRESHOLD,
     renderRadialCladogramSvg,
     type BuildRadialCladogramLayoutOptions,
     type RadialCladogramLayoutGeometry,
@@ -9,12 +10,20 @@ import {
 } from "@phylopic/diagrams"
 import type { PhyloPicClient } from "../client/PhyloPicClient.js"
 import { buildDiagramPublicationForImageUuids } from "./buildDiagramPublicationForImages.js"
-import { pickImage } from "./pickImage.js"
 import {
     resolveLabeledTipRadialSilhouettes,
     silhouetteIdsToLayoutOptions,
 } from "./resolveLabeledTipRadialSilhouettes.js"
+import {
+    pickRadialLegendCladeSilhouettes,
+    resolveRadialLegendCladeUuids,
+} from "./resolveRadialCladeKeyLegend.js"
 import type { CladogramTreeNode, LicenseFilters } from "./types.js"
+
+export const radialCladeKeyModeForTipCount = (
+    tipCount: number,
+    forceTipLabels?: boolean,
+): boolean => !(forceTipLabels ?? false) && tipCount > RADIAL_CLADE_KEY_TIP_THRESHOLD
 
 export type RenderRadialCladogramFromTreeInput = Readonly<{
     root: CladogramTreeNode
@@ -67,6 +76,7 @@ export const renderRadialCladogramFromTree = async (
     const onDiagnostic = input.onDiagnostic ?? (() => {})
     const filters = input.licenseFilters ?? { filter_license_nc: "false" as const }
     const skipResolve = input.skipResolve ?? input.labelOnly ?? false
+    const cladeKeyMode = radialCladeKeyModeForTipCount(input.tipCount, input.forceTipLabels)
 
     let nodeArtById: Record<string, RadialNodeArt | null> = {}
     let nodeUuids: Record<string, string> = {}
@@ -75,7 +85,7 @@ export const renderRadialCladogramFromTree = async (
         "directTipSilhouetteNodeIds" | "cladeRimSilhouetteNodeIds"
     > = {}
 
-    if (!skipResolve) {
+    if (!skipResolve && !cladeKeyMode) {
         const plan = await resolveLabeledTipRadialSilhouettes(client, input.root, filters, onDiagnostic)
         nodeArtById = plan.nodeArtById
         nodeUuids = plan.nodeUuids
@@ -102,22 +112,15 @@ export const renderRadialCladogramFromTree = async (
     )
 
     if (!input.labelOnly && !skipResolve && layout.cladeKeyMode) {
-        for (const leg of layout.legendSilhouettes) {
-            const uuid = nodeUuids[leg.nodeId]
-            if (!uuid) continue
-            try {
-                const pick = await pickImage(client, uuid, filters)
-                if (pick.image) {
-                    nodeArtById[leg.nodeId] = {
-                        vectorUrl: pick.image.vectorUrl,
-                        imageUuid: pick.image.uuid,
-                        nodeUuid: uuid,
-                    }
-                }
-            } catch {
-                /* gap */
-            }
-        }
+        const legendIds = layout.legendCladeIds
+        onDiagnostic(`Clade-key resolve: ${legendIds.length} legend clade(s) (tips not resolved individually).`)
+        nodeUuids = await resolveRadialLegendCladeUuids(client, input.root, legendIds, onDiagnostic)
+        nodeArtById = await pickRadialLegendCladeSilhouettes(
+            client,
+            legendIds,
+            nodeUuids,
+            filters,
+        )
     }
 
     mergeNodeUuidsIntoArt(nodeArtById, nodeUuids)
