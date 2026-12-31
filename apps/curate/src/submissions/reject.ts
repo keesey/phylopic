@@ -1,5 +1,5 @@
 import type { Hash } from "@phylopic/utils"
-import { parseEmail, sendEmail } from "~/email/sendEmail"
+import { parseEmail, trySendEmail } from "~/email/sendEmail"
 import { operate, parseOperation } from "~/operations/operate"
 import { checkFingerprint, requireRecord } from "~/records/records"
 import type SourceClient from "~/source/SourceClient"
@@ -22,7 +22,7 @@ export const reject = async (client: SourceClient, hash: Hash, body: unknown) =>
                     if (!email) {
                         return ["The contributor was not notified."]
                     }
-                    const warning = await sendEmail(client, submission.contributor, email)
+                    const warning = await trySendEmail(client, submission.contributor, email)
                     return warning ? [warning] : []
                 },
                 result: { email },

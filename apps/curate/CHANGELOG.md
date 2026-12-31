@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Foundation for the curation API: token authentication, configuration, a status route, and a local mode with sample data.
 - Routes for submissions, images, nodes, external links, contributors, and the fundraiser.
-- Emails to contributors, including when rejecting a submission.
+- Emails to contributors, by themselves or when rejecting a submission. By themselves, they fail if they cannot be sent.
 - Fingerprints, to refuse a change based on an outdated read.
 - Dry runs, an operation log, and undoing operations.
 - Read-only MCP server, with tools for researching submissions, comparing silhouettes, and searching the taxonomic tree.

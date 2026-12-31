@@ -126,7 +126,7 @@ Every write takes a JSON body, which may include:
 | `nodes/{uuid}/restore`                         | `POST`          |                                            | Restores a deleted node by itself                                                               |
 | `externals/{authority}/{namespace}/{objectID}` | `PUT`, `DELETE` | `node`, `title`                            | Sets or deletes an external link                                                                |
 | `contributors/{uuid}`                          | `PATCH`         | `data: { name, showEmailAddress }`         | Edits a contributor                                                                             |
-| `contributors/{uuid}/email`                    | `POST`          | `subject`, `body`                          | Emails a contributor                                                                            |
+| `contributors/{uuid}/email`                    | `POST`          | `subject`, `body`                          | Emails a contributor, without affecting submissions. Fails if the email is not sent             |
 | `fundraiser`                                   | `PATCH`         | `campaign`, `goalCents`, `manualCents`     | Edits a fundraiser campaign                                                                     |
 | `operations/{id}/undo`                         | `POST`          |                                            | Undoes an operation                                                                             |
 
