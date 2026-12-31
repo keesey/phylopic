@@ -103,3 +103,13 @@ Sources: <links>
 If the identification is too general, also draft an email for the reviewer to edit, asking the contributor whether they can be more specific. Say what you can already tell from the image, and ask what they based it on.
 
 If you recommend rejection, also draft an email for the reviewer to edit. Thank the contributor, give the reason in a sentence or two, say what would make it acceptable, and invite them to resubmit if that is possible. Do not speculate about motives, accuse them of using AI, or mention other contributors. The reviewer decides whether it is sent.
+
+## Carrying out the decision
+
+Do this only after the reviewer has told you their decision on that submission.
+
+**Accept first, then make corrections.** If the reviewer approves a submission but wants changes, such as to its license or attribution, do not edit the pending submission. That resets its date, and the accepted image would keep the wrong one. Instead:
+
+1. Create any nodes that are needed, and link the submission's `identifier` to the node that the reviewer chose.
+2. Accept the submission, with the general node that they chose.
+3. Correct the license, attribution, and anything else on the accepted image, right away.
