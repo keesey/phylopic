@@ -2,7 +2,7 @@
 
 This [Next.js](https://nextjs.org/) application is an API for managing data for [_PhyloPic_](https://www.phylopic.org): reviewing submissions, revising taxonomy, and maintaining images. It is meant to be used by AI agents, through an MCP server, under a curator's direction. It has no web pages.
 
-It is intended to replace the [Editing webapp](../edit). So far it only has the foundation: authentication, configuration, and a status route.
+It is intended to replace the [Editing webapp](../edit). The MCP server is not built yet.
 
 This app is only meant to be run locally. It is not hosted online.
 
@@ -28,16 +28,30 @@ yarn dev
 
 This requires the following environment variables in `.env.local`:
 
-| Variable               | Purpose                                                   |
-| ---------------------- | --------------------------------------------------------- |
-| `CURATE_API_TOKEN`     | Token that callers must send. Use `openssl rand -hex 32`. |
-| `PGHOST`               | Postgres host for `phylopic-source`                       |
-| `PGPASSWORD`           | Postgres password                                         |
-| `PGPORT`               | Postgres port (optional)                                  |
-| `PGUSER`               | Postgres login role (`phylopic_source`)                   |
-| `S3_ACCESS_KEY_ID`     | Access key for the uploads and source-image buckets       |
-| `S3_REGION`            | Region of those buckets                                   |
-| `S3_SECRET_ACCESS_KEY` | Secret key for those buckets                              |
+| Variable               | Purpose                                                                    |
+| ---------------------- | -------------------------------------------------------------------------- |
+| `CURATE_API_TOKEN`     | Token that callers must send. Use `openssl rand -hex 32`.                  |
+| `PGHOST`               | Postgres host for `phylopic-source`                                        |
+| `PGPASSWORD`           | Postgres password                                                          |
+| `PGUSER`               | Postgres login role (`phylopic_source`)                                    |
+| `S3_ACCESS_KEY_ID`     | Access key for the uploads and source-image buckets (`phylopic-editorial`) |
+| `S3_REGION`            | Region of those buckets                                                    |
+| `S3_SECRET_ACCESS_KEY` | Secret key for those buckets                                               |
+
+These are optional:
+
+| Variable                | Purpose                                                                                |
+| ----------------------- | -------------------------------------------------------------------------------------- |
+| `CURATE_CURATOR`        | Name of the curator, for the operation log                                             |
+| `CURATE_LOG_DIR`        | Directory of the operation log (default: `.curation-log`, ignored by Git)              |
+| `KV_REST_API_TOKEN`     | Token for fundraiser storage; same as in [`www`](../www)                               |
+| `KV_REST_API_URL`       | URL of fundraiser storage; same as in [`www`](../www)                                  |
+| `PGPORT`                | Postgres port                                                                          |
+| `SES_ACCESS_KEY_ID`     | Access key for email (`phylopic-ses-sender`); same as in [`contribute`](../contribute) |
+| `SES_REGION`            | Region of the verified SES identity                                                    |
+| `SES_SECRET_ACCESS_KEY` | Secret key for email                                                                   |
+
+Both scripts set `TZ=UTC`. Timestamps in the source database have no time zone, so they would be misread in any other.
 
 Database and storage values in `.env.local` take precedence over the shell, which may have `PG*` variables exported for [`publish`](../publish).
 
@@ -45,11 +59,70 @@ Database and storage values in `.env.local` take precedence over the shell, whic
 
 Every route under `/api` requires the header `Authorization: Bearer {CURATE_API_TOKEN}`. This is enforced in [`middleware.ts`](./middleware.ts), so new routes are covered automatically. If no token is configured, all requests are denied.
 
-## Routes
+## Reading
 
-| Route         | Method | Purpose                                                                                      |
-| ------------- | ------ | -------------------------------------------------------------------------------------------- |
-| `/api/status` | `GET`  | Confirms that the database and storage are reachable, and whether they are `live` or `local` |
+Lists return `{ items, next }`. To get the next page, send `next` as `page`. Single records return `{ data, fingerprint }`.
+
+| Route (under `/api`)                                                  | Returns                                                                   |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `status`                                                              | Whether the database and storage are reachable, and are `live` or `local` |
+| `submissions`                                                         | Submissions, optionally with a `status` of `submitted` or `incomplete`    |
+| `submissions/{hash}`, `submissions/{hash}/file`                       | A submission, and its image file                                          |
+| `images`, `images/{uuid}`, `images/{uuid}/file`                       | Images, and their source files                                            |
+| `nodes`, `nodes/{uuid}`                                               | Nodes                                                                     |
+| `nodes/search?text=`                                                  | Nodes with matching names                                                 |
+| `nodes/resolve?identifier=`                                           | Nodes linked to external identifiers (may be repeated)                    |
+| `nodes/{uuid}/children`, `…/externals`, `…/lineage`                   | A node's children, external links, and lineage                            |
+| `nodes/{uuid}/images?role=`                                           | Images with the node as their `specific` (default) or `general` node      |
+| `externals`, `externals/{authority}`, `…/{namespace}`, `…/{objectID}` | External links                                                            |
+| `contributors`, `contributors/{uuid}`, `…/images`, `…/submissions`    | Contributors, without their email addresses                               |
+| `fundraiser?campaign=`                                                | A fundraiser campaign                                                     |
+| `operations?target=`, `operations/{id}`                               | The [operation log](#operation-log)                                       |
+
+## Writing
+
+Every write takes a JSON body, which may include:
+
+- `reason`: why the change is being made. Required, except for a dry run.
+- `sources`: a list of references that support it.
+- `dryRun`: if `true`, returns what would change, without changing anything.
+- `fingerprint`: from the last read of the record. Required wherever a record is changed. If the record has changed since, the write is refused with status `409` and the current record.
+
+| Route (under `/api`)                           | Method          | Other fields                               | Effect                                                                    |
+| ---------------------------------------------- | --------------- | ------------------------------------------ | ------------------------------------------------------------------------- |
+| `submissions/{hash}`                           | `PATCH`         | `data`                                     | Edits a submission                                                        |
+| `submissions/{hash}/accept`                    | `POST`          | `general`, `unlisted`                      | Creates an image, and any nodes it needs                                  |
+| `submissions/{hash}/reject`                    | `POST`          | `email: { subject, body }`                 | Removes a submission, and notifies the contributor if `email` is given    |
+| `images/{uuid}`                                | `PATCH`         | `data`                                     | Edits an image. A new `specific` node clears `general` unless it is given |
+| `images/{uuid}`                                | `DELETE`        |                                            | Deletes an image                                                          |
+| `images/{uuid}/restore`                        | `POST`          |                                            | Restores a deleted image                                                  |
+| `images/{uuid}/file`                           | `PUT`           | `data` (base64), `type`                    | Replaces a source file                                                    |
+| `nodes`                                        | `POST`          | `names`, `parent`                          | Creates a node                                                            |
+| `nodes/import`                                 | `POST`          | `identifier`                               | Finds or creates the node for a GBIF, Open Tree of Life, or PBDB taxon    |
+| `nodes/{uuid}`                                 | `PATCH`         | `data: { names, parent }`                  | Edits a node                                                              |
+| `nodes/{uuid}`                                 | `DELETE`        |                                            | Deletes a node that nothing refers to                                     |
+| `nodes/{uuid}/merge`                           | `POST`          | `suppressed`, `suppressedFingerprint`      | Merges the `suppressed` node into this one                                |
+| `nodes/{uuid}/split`                           | `POST`          | `names`, `children`, `externals`, `images` | Moves these into a new node with the same parent                          |
+| `nodes/{uuid}/restore`                         | `POST`          |                                            | Restores a deleted node by itself                                         |
+| `externals/{authority}/{namespace}/{objectID}` | `PUT`, `DELETE` | `node`, `title`                            | Sets or deletes an external link                                          |
+| `contributors/{uuid}`                          | `PATCH`         | `data: { name, showEmailAddress }`         | Edits a contributor                                                       |
+| `contributors/{uuid}/email`                    | `POST`          | `subject`, `body`                          | Emails a contributor                                                      |
+| `fundraiser`                                   | `PATCH`         | `campaign`, `goalCents`, `manualCents`     | Edits a fundraiser campaign                                               |
+| `operations/{id}/undo`                         | `POST`          |                                            | Undoes an operation                                                       |
+
+Names may be plain text, such as `Homo sapiens Linnaeus 1758`. The first one is canonical.
+
+Writes happen one at a time, even if several instances of this app are running. A write is refused if it would create a cycle, leave a record referring to a deleted node, or put an image's general node outside the lineage of its specific node, since those would prevent [publishing](../publish).
+
+Nothing is public until the next build is published.
+
+## Operation log
+
+Every write is recorded in `CURATE_LOG_DIR`, with its reason, its sources, and each affected record before and after. There is one file per day, with a JSON object on each line. Entries are written before the change takes effect, so an entry with the status `prepared` means that the app stopped partway.
+
+Undoing an operation restores each record that has not changed since, and lists the others as `skipped`. Accepting or rejecting a submission, replacing a file, sending email, and editing the fundraiser cannot be undone this way.
+
+The log is not backed up. Keep a copy if you need its history.
 
 ## Testing
 

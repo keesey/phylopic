@@ -32,7 +32,10 @@ export type SourceClient = Readonly<{
     image(uuid: UUID): Patchable<Image & { uuid: UUID }> & {
         file: Editable<ImageFile>
     }
-    images: Listable<Image & { uuid: UUID }, number>
+    images: Listable<Image & { uuid: UUID }, number> & {
+        /** Images whose general node is not in the lineage of their specific node. These prevent publishing. */
+        misgeneralized(): Promise<readonly UUID[]>
+    }
     node(uuid: UUID): Patchable<Node & { uuid: UUID }> & {
         absorb(suppressedUUID: UUID): Promise<void>
         children: Listable<Node & { uuid: UUID }, number>
@@ -42,11 +45,13 @@ export type SourceClient = Readonly<{
                 namespace: Namespace,
             ) => Listable<External & { authority: Authority; namespace: Namespace; objectID: ObjectID }, number>
         }
+        images: Readonly<Record<"general" | "specific", Listable<Image & { uuid: UUID }, number>>>
         lineage: Listable<Node & { uuid: UUID }, number>
         split(
             newUUID: UUID,
             newNames: readonly Nomen[],
             newExternals: ReadonlyArray<Readonly<{ authority: Authority; namespace: Namespace; objectID: ObjectID }>>,
+            moved?: Readonly<{ children?: readonly UUID[]; images?: readonly UUID[] }>,
         ): Promise<void>
     }
     nodes: Listable<Node & { uuid: UUID }, number> & {

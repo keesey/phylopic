@@ -16,8 +16,12 @@ export class PGPatcher<T> extends PGEditor<T> implements Patchable<T> {
         super(provider, table, identifiers, fields, normalize)
     }
     public async patch(value: Partial<T>) {
-        const keys = Object.keys(value)
-        if (keys.length >= 1) {
+        const updateable = this.fields.filter(field => field.updateable)
+        if (updateable.some(field => field.property in value)) {
+            if (!("modified" in value) && updateable.some(field => field.property === "modified")) {
+                value = { ...value, modified: new Date().toISOString() }
+            }
+            const keys = Object.keys(value)
             const client = await this.provider.getPG()
             await client.query(
                 `UPDATE ${this.table} SET ${this.patchUpdates(

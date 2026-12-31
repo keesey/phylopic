@@ -86,6 +86,9 @@ export const useSource = () => {
         get client() {
             return client
         },
+        get provider() {
+            return provider
+        },
         get s3() {
             return s3
         },

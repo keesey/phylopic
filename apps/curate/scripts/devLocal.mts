@@ -1,13 +1,17 @@
 /** Runs the API against a disposable database and storage with sample data. Nothing here touches live data. */
 import { spawn } from "node:child_process"
 import { randomUUID } from "node:crypto"
+import { mkdtemp, rm } from "node:fs/promises"
 import { createRequire } from "node:module"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import pg from "pg"
 import { startLocalPostgres } from "../../../packages/source-client/testing/localPostgres.mts"
 import { startLocalS3 } from "../../../packages/source-client/testing/localS3.mts"
 
 const [postgres, s3] = await Promise.all([startLocalPostgres(), startLocalS3()])
+const logDir = await mkdtemp(join(tmpdir(), "phylopic-curation-log-"))
 let exitCode = 1
 try {
     const client = new pg.Client({
@@ -58,13 +62,21 @@ try {
             ...process.env,
             CURATE_API_TOKEN: token,
             CURATE_LOCAL: "1",
+            CURATE_LOG_DIR: logDir,
+            // Next.js would otherwise fill these from `.env.local`, which may hold live credentials.
+            KV_REST_API_READ_ONLY_TOKEN: "",
+            KV_REST_API_TOKEN: "",
+            KV_REST_API_URL: "",
             PGHOST: postgres.host,
             PGPORT: String(postgres.port),
             PGUSER: postgres.user,
+            SES_ACCESS_KEY_ID: "",
+            SES_SECRET_ACCESS_KEY: "",
             S3_ACCESS_KEY_ID: "local",
             S3_ENDPOINT: s3.endpoint,
             S3_REGION: "us-west-2",
             S3_SECRET_ACCESS_KEY: "local",
+            TZ: "UTC",
         },
         stdio: "inherit",
     })
@@ -74,6 +86,6 @@ try {
         child.once("exit", code => resolve(code ?? 0))
     })
 } finally {
-    await Promise.all([postgres.stop(), s3.stop()])
+    await Promise.all([postgres.stop(), s3.stop(), rm(logDir, { force: true, recursive: true })])
 }
 process.exit(exitCode)

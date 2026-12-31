@@ -28,12 +28,12 @@ export class NodeExternalsClient implements INodeExternalsClient {
         const result = await client.query<
             Pick<External, "title"> & { authority: Authority; namespace: Namespace; objectID: ObjectID }
         >(
-            `SELECT authority,"namespace",object_id AS "objectID",title FROM external WHERE disabled=0::bit AND node_uuid=$1::uuid OFFSET $2::bigint LIMIT $3::bigint`,
+            `SELECT authority,"namespace",object_id AS "objectID",title FROM external WHERE disabled=0::bit AND node_uuid=$1::uuid ORDER BY authority,"namespace",object_id OFFSET $2::bigint LIMIT $3::bigint`,
             [this.uuid, index * EXTERNALS_PAGE_SIZE, EXTERNALS_PAGE_SIZE + 1],
         )
         return {
             items: result.rows.slice(0, EXTERNALS_PAGE_SIZE).map(item => ({ ...item, node: this.uuid })),
-            next: (result.rowCount ?? 0 >= EXTERNALS_PAGE_SIZE) ? index + 1 : undefined,
+            next: (result.rowCount ?? 0) > EXTERNALS_PAGE_SIZE ? index + 1 : undefined,
         }
     }
     async totalItems() {
@@ -62,14 +62,14 @@ class NodeExternalsNamespaceClient implements Listable<
     async page(index = 0) {
         const client = await this.provider.getPG()
         const result = await client.query<Pick<External, "title"> & { objectID: ObjectID }>(
-            `SELECT object_id AS "objectID",title FROM external WHERE disabled=0::bit AND node_uuid=$1::uuid AND authority=$2::character varying AND "namespace"=$3::character varying OFFSET $4::bigint LIMIT $5::bigint`,
+            `SELECT object_id AS "objectID",title FROM external WHERE disabled=0::bit AND node_uuid=$1::uuid AND authority=$2::character varying AND "namespace"=$3::character varying ORDER BY object_id OFFSET $4::bigint LIMIT $5::bigint`,
             [this.uuid, this.authority, this.namespace, index * EXTERNALS_PAGE_SIZE, EXTERNALS_PAGE_SIZE + 1],
         )
         return {
             items: result.rows
                 .slice(0, EXTERNALS_PAGE_SIZE)
                 .map(item => ({ ...item, authority: this.authority, namespace: this.namespace, node: this.uuid })),
-            next: (result.rowCount ?? 0 >= EXTERNALS_PAGE_SIZE) ? index + 1 : undefined,
+            next: (result.rowCount ?? 0) > EXTERNALS_PAGE_SIZE ? index + 1 : undefined,
         }
     }
     async totalItems() {

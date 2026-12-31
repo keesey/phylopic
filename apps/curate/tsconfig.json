@@ -1,12 +1,12 @@
 {
     "$schema": "https://json.schemastore.org/tsconfig",
     "compilerOptions": {
+        "allowImportingTsExtensions": true,
         "baseUrl": ".",
         "outDir": "dist",
         "paths": {
             "~/*": ["src/*"]
         },
-        "rootDir": ".",
         "module": "esnext",
         "target": "ES2017"
     },

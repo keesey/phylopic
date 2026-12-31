@@ -10,12 +10,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Tests for writes, run against a disposable Postgres database and local S3 stand-in.
+- `transact`, for running several writes in one transaction.
+- `images.misgeneralized()`, for finding images whose general node is not in the lineage of their specific node.
+- `node(uuid).images`, and an option to move children and images in `node(uuid).split()`.
 
 ### Changed
+
+- Patching a record updates its modified time, if one is not given.
+- Merging and splitting nodes are each done in one transaction.
 
 ### Deprecated
 
 ### Fixed
+
+- A node can no longer be placed under itself or its own descendant, and a lineage with a cycle can be read.
+- Merging a node into a distant descendant no longer creates a cycle.
+- Deleted external links can be restored or added again.
+- Losing an idle database connection no longer crashes the process.
+- Lists of external links and lineages no longer report an empty next page.
 
 ### Removed
 

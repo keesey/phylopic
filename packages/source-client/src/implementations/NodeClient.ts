@@ -1,4 +1,4 @@
-import type { External, Node } from "@phylopic/source-models"
+import type { External, Image, Node } from "@phylopic/source-models"
 import {
     type Authority,
     isUUIDv4,
@@ -10,11 +10,14 @@ import {
     stringifyNomen,
     stringifyNormalized,
     type UUID,
+    ValidationError,
 } from "@phylopic/utils"
+import type { ClientBase } from "pg"
 import type { Listable } from "../interfaces"
 import type { PGClientProvider } from "../interfaces/PGClientProvider"
 import type { SourceClient } from "../interfaces/SourceClient"
 import { ExternalClient } from "./ExternalClient"
+import { ImagesClient } from "./ImagesClient"
 import { NodeExternalsClient } from "./NodeExternalsClient"
 import { NodeLineageClient } from "./NodeLineageClient"
 import { NODE_FIELDS } from "./pg/constants/NODE_FIELDS"
@@ -22,6 +25,7 @@ import { NODE_TABLE } from "./pg/constants/NODE_TABLE"
 import { normalizeNode } from "./pg/normalization/normalizeNode"
 import { PGLister } from "./pg/PGLister"
 import { PGPatcher } from "./pg/PGPatcher"
+import { transact } from "./pg/transact"
 
 export class NodeClient extends PGPatcher<Node & { uuid: UUID }> implements ReturnType<SourceClient["node"]> {
     constructor(
@@ -42,6 +46,10 @@ export class NodeClient extends PGPatcher<Node & { uuid: UUID }> implements Retu
             "uuid",
             [{ column: "parent_uuid", type: "uuid", value: uuid }],
         )
+        this.images = {
+            general: new ImagesClient(provider, [{ column: "general_uuid", type: "uuid", value: uuid }]),
+            specific: new ImagesClient(provider, [{ column: "specific_uuid", type: "uuid", value: uuid }]),
+        }
         this.lineage = new NodeLineageClient(provider, uuid)
     }
     async absorb(suppressedUUID: UUID) {
@@ -49,44 +57,41 @@ export class NodeClient extends PGPatcher<Node & { uuid: UUID }> implements Retu
             throw new Error("Not a valid UUID.")
         }
         suppressedUUID = normalizeUUID(suppressedUUID)
-        if (this.uuid !== suppressedUUID) {
-            const suppressedClient = new NodeClient(this.provider, suppressedUUID)
-            const [conserved, suppressed] = await Promise.all([this.get(), suppressedClient.get()])
-            const pgClient = await this.provider.getPG()
-            await Promise.all([
-                pgClient.query(
-                    "UPDATE image SET specific_uuid=$1::uuid, modified=NOW() WHERE specific_uuid=$2::uuid AND disabled=0::bit",
-                    [this.uuid, suppressedUUID],
-                ),
-                pgClient.query(
-                    "UPDATE image SET general_uuid=$1::uuid, modified=NOW() WHERE general_uuid=$2::uuid AND disabled=0::bit",
-                    [this.uuid, suppressedUUID],
-                ),
-                pgClient.query("UPDATE external SET node_uuid=$1::uuid WHERE node_uuid=$2::uuid AND disabled=0::bit", [
-                    this.uuid,
-                    suppressedUUID,
-                ]),
-                pgClient.query(
-                    "UPDATE node SET parent_uuid=$1::uuid, modified=NOW() WHERE parent_uuid=$2::uuid AND disabled=0::bit",
-                    [this.uuid, suppressedUUID],
-                ),
-            ])
-            await Promise.all([
-                this.patch({
-                    modified: new Date().toISOString(),
-                    names: normalizeNomina([...conserved.names, ...suppressed.names]),
-                    ...(conserved.parent === suppressed.uuid ? { parent: suppressed.parent } : null),
-                }),
-                new ExternalClient(this.provider, "phylopic.org", "nodes", suppressedUUID).put({
-                    authority: "phylopic.org",
-                    namespace: "nodes",
-                    node: this.uuid,
-                    objectID: suppressedUUID,
-                    title: stringifyNomen(suppressed.names[0]),
-                }),
-                suppressedClient.delete(),
-            ])
+        if (this.uuid === suppressedUUID) {
+            return
         }
+        await transact(this.provider, async pgClient => {
+            await lockTree(pgClient)
+            const suppressedClient = new NodeClient(this.provider, suppressedUUID)
+            const conserved = await this.get()
+            const suppressed = await suppressedClient.get()
+            const now = new Date().toISOString()
+            await this.patch({
+                modified: now,
+                names: normalizeNomina([...conserved.names, ...suppressed.names]),
+                // If the suppressed node is an ancestor, take its place, or its children would form a cycle.
+                ...((await isInLineage(pgClient, suppressedUUID, this.uuid)) ? { parent: suppressed.parent } : null),
+            })
+            for (const query of [
+                "UPDATE image SET specific_uuid=$1::uuid, modified=$3::timestamp without time zone WHERE specific_uuid=$2::uuid AND disabled=0::bit",
+                "UPDATE image SET general_uuid=$1::uuid, modified=$3::timestamp without time zone WHERE general_uuid=$2::uuid AND disabled=0::bit",
+                "UPDATE node SET parent_uuid=$1::uuid, modified=$3::timestamp without time zone WHERE parent_uuid=$2::uuid AND disabled=0::bit",
+            ]) {
+                await pgClient.query(query, [this.uuid, suppressedUUID, now])
+            }
+            await pgClient.query(
+                "UPDATE external SET node_uuid=$1::uuid WHERE node_uuid=$2::uuid AND disabled=0::bit",
+                [this.uuid, suppressedUUID],
+            )
+            await new ExternalClient(this.provider, "phylopic.org", "nodes", suppressedUUID).put({
+                authority: "phylopic.org",
+                namespace: "nodes",
+                node: this.uuid,
+                objectID: suppressedUUID,
+                title: stringifyNomen(suppressed.names[0]),
+            })
+            await suppressedClient.delete()
+        })
     }
     readonly children: Listable<Node & { uuid: UUID }, number>
     readonly externals: Listable<
@@ -99,48 +104,103 @@ export class NodeClient extends PGPatcher<Node & { uuid: UUID }> implements Retu
         ) => Listable<External & { authority: Authority; namespace: Namespace; objectID: ObjectID }, number>
     }
     readonly lineage: Listable<Node & { uuid: UUID }, number>
+    readonly images: Readonly<Record<"general" | "specific", Listable<Image & { uuid: UUID }, number>>>
+    async patch(value: Partial<Node & { uuid: UUID }>) {
+        await this.withValidParent(value.parent, () => super.patch(value))
+    }
+    async put(value: Node & { uuid: UUID }) {
+        await this.withValidParent(value.parent, () => super.put(value))
+    }
     async split(
         newUUID: UUID,
         newNames: readonly Nomen[],
         newExternals: readonly Readonly<{ authority: string; namespace: string; objectID: string }>[],
+        { children = [], images = [] }: Readonly<{ children?: readonly UUID[]; images?: readonly UUID[] }> = {},
     ): Promise<void> {
         if (!isUUIDv4(newUUID)) {
             throw new Error("Not a valid UUID.")
         }
         if (newNames.length === 0) {
-            throw new Error("Can't split without at least one name for the new node.")
+            throw fail("newNames", "Can't split without at least one name for the new node.")
         }
         newUUID = normalizeUUID(newUUID)
-        if (this.uuid !== newUUID) {
+        if (this.uuid === newUUID) {
+            return
+        }
+        await transact(this.provider, async pgClient => {
+            await lockTree(pgClient)
             const oldNode = await this.get()
             const newNamesJSON = newNames.map(name => stringifyNormalized(name))
-            const oldNames = oldNode.names.filter(oldName => {
-                const oldNameJSON = stringifyNormalized(oldName)
-                return newNamesJSON.every(newNameJSON => newNameJSON !== oldNameJSON)
-            })
+            const oldNames = oldNode.names.filter(oldName => !newNamesJSON.includes(stringifyNormalized(oldName)))
             if (oldNames.length === 0) {
-                throw new Error("Can't split without leaving at least one name for the original node.")
+                throw fail("newNames", "Can't split without leaving at least one name for the original node.")
             }
-            const newNodeClient = new NodeClient(this.provider, newUUID)
             const now = new Date().toISOString()
-            await newNodeClient.put({
+            await new NodeClient(this.provider, newUUID).put({
                 created: now,
                 modified: now,
                 names: normalizeNomina(newNames),
                 parent: oldNode.parent,
                 uuid: newUUID,
             })
-            await this.patch({
-                modified: now,
-                names: normalizeNomina(oldNames),
-            })
-            await Promise.all(
-                newExternals.map(external =>
-                    new ExternalClient(this.provider, external.authority, external.namespace, external.objectID).patch({
-                        node: newUUID,
-                    }),
-                ),
-            )
-        }
+            await this.patch({ modified: now, names: normalizeNomina(oldNames) })
+            for (const { authority, namespace, objectID } of newExternals) {
+                const { rowCount } = await pgClient.query(
+                    'UPDATE external SET node_uuid=$1::uuid WHERE node_uuid=$2::uuid AND authority=$3::character varying AND "namespace"=$4::character varying AND object_id=$5::character varying AND disabled=0::bit',
+                    [newUUID, this.uuid, authority, namespace, objectID],
+                )
+                if (rowCount !== 1) {
+                    throw fail("newExternals", `Not linked to this node: ${authority}/${namespace}/${objectID}.`)
+                }
+            }
+            for (const [field, table, column, uuids] of [
+                ["children", "node", "parent_uuid", children],
+                ["images", "image", "specific_uuid", images],
+            ] as const) {
+                for (const uuid of uuids) {
+                    const { rowCount } = await pgClient.query(
+                        `UPDATE ${table} SET ${column}=$1::uuid, modified=$2::timestamp without time zone WHERE ${column}=$3::uuid AND "uuid"=$4::uuid AND disabled=0::bit`,
+                        [newUUID, now, this.uuid, uuid],
+                    )
+                    if (rowCount !== 1) {
+                        throw fail(field, `Not directly assigned to this node: ${uuid}.`)
+                    }
+                }
+            }
+        })
     }
+    private async withValidParent(parent: UUID | null | undefined, write: () => Promise<void>) {
+        if (!parent) {
+            return await write()
+        }
+        await transact(this.provider, async pgClient => {
+            // Two moves that are each valid can form a cycle together, so only one may happen at a time.
+            await lockTree(pgClient)
+            if (await isInLineage(pgClient, this.uuid, parent)) {
+                throw fail("parent", "A node cannot be placed under itself or its own descendant.")
+            }
+            await write()
+        })
+    }
+}
+
+const fail = (field: string, message: string) => new ValidationError([{ field, message }], message)
+
+const lockTree = async (client: ClientBase) => {
+    await client.query("SELECT pg_advisory_xact_lock(hashtext('phylopic-source.node'))")
+}
+
+/** Includes the node itself. Deleted nodes count, since they may be restored. */
+const isInLineage = async (client: ClientBase, ancestor: UUID, uuid: UUID) => {
+    const { rowCount } = await client.query(
+        `
+        WITH RECURSIVE predecessors AS (
+            SELECT "uuid",parent_uuid FROM node WHERE "uuid"=$1::uuid
+            UNION
+            SELECT n."uuid",n.parent_uuid FROM node n INNER JOIN predecessors suc ON suc.parent_uuid=n."uuid"
+        )
+        SELECT 1 FROM predecessors WHERE "uuid"=$2::uuid`,
+        [uuid, ancestor],
+    )
+    return (rowCount ?? 0) > 0
 }

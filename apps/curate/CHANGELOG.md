@@ -10,3 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Foundation for the curation API: token authentication, configuration, a status route, and a local mode with sample data.
+- Routes for submissions, images, nodes, external links, contributors, and the fundraiser.
+- Emails to contributors, including when rejecting a submission.
+- Fingerprints, to refuse a change based on an outdated read.
+- Dry runs, an operation log, and undoing operations.
