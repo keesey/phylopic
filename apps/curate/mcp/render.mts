@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process"
 import sharp from "sharp"
+import { findGeneratorMarks } from "./findGeneratorMarks.mts"
 
 export type SourceFile = Readonly<{ data: Buffer; type: string }>
 
@@ -66,6 +67,11 @@ export const render = async (file: SourceFile, size: number): Promise<Rendering>
                 : "Shown on gray, since it cannot be seen on white.",
         )
     }
+    const marks = findGeneratorMarks(
+        file.data,
+        metadata.comments?.map(({ keyword, text }) => `${keyword}: ${text}`),
+    )
+    notes.push(...marks.map(mark => `Check whether this is AI-generated: the file contains ${mark}.`))
     if ((metadata.pages ?? 1) > 1) {
         notes.push(`Only the first of ${metadata.pages} frames is shown.`)
     }

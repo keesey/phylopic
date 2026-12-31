@@ -26,6 +26,8 @@ It should be one solid shape (or a few, for parts that are apart or for a group)
 - **Not fine:** an image that is gray all over; photographs, gradual shading, or gradients; several colors; outlines that are not filled; text, signatures, watermarks, frames, scale bars, or scenery.
 - **Point out** flaws that could be fixed, such as a stray mark or a leftover background. The reviewer may want to fix it or ask for a new file.
 
+**If it is nowhere near a silhouette,** such as a fully shaded picture on a background, recommend rejection for that reason alone. How it was made does not matter then, so do not suggest asking the contributor about it. Still report any signs of AI generation. If it could easily be made into a silhouette, such as a line drawing that needs filling, suggest asking for a new file instead.
+
 Check `notes` from the viewing tool: a white silhouette is not blank. The uploader requires raster files to be at least 512 pixels on one side and 65,536 square pixels in area. Report smaller ones.
 
 ## Is it AI-generated?
@@ -38,8 +40,11 @@ Generated images cannot be identified reliably by eye, so report signs of it and
 
 - anatomy that is wrong in ways that an artist or a tracing would not be, such as limbs that merge, extra digits, or parts that do not connect
 - a generic animal that lacks the features of the species named
-- mention of an AI tool in the attribution, or in the file itself
+- mention of an AI tool in the attribution
+- a mark in the file itself, which the viewing tools report in `notes`. This is the strongest sign, but it can also mean that AI only edited or extracted the picture. Most files keep no such mark, so finding none proves nothing: SVGs never have one if they were traced from another file.
 - many submissions at once, in differing styles
+
+If you find a strong sign, look at the contributor's other recent images (`get_contributor`) and submissions for the same style. Tell the reviewer about any that are similar, without concluding anything about them.
 
 Put any such sign at the top of your report. If it is unclear whether AI generated the shape or only helped to extract it, suggest that the reviewer ask the contributor.
 
