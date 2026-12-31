@@ -57,12 +57,21 @@ Use `compare_silhouettes`, which measures how closely each outline matches. It s
 
 - **Redundant:** both its outline _and_ its interior match those of an existing image almost perfectly, apart from simple transformations such as mirroring, rotation, moving, or resizing. The overall color does not matter. Expect an `outlineMatch.percent` of 99 or more, and an `outlineMatch.interiorDifference` near 0.
 - **Not redundant:** the same outline with a different interior, such as a solid version and a patterned version of the same bird. This is so even if the outlines match by 100%.
+- **Not redundant:** a vector version (SVG) of an existing image whose original file is a raster (PNG), even if both match exactly. See _Vector versions_, below.
 - **Also not redundant:** anything else, however similar the subject. A different pose, view, or drawing of the same species is welcome.
 - **Look at the interiors** of every close match. `interiorDifference` only compares how much of each interior is open, as a percentage of the area. Above about 0.5, the interiors differ. Below that, a small difference may be real, such as an added eye, or may come from how the file was saved. Even at 0, the markings may be in different places, or may differ in shades of gray, which are not measured.
 - **Look closely** at anything from 95% to 99%. It may be an edited copy, or a different picture of a similar pose. Simple shapes, such as a straight snake or a worm, can score this high without being copies. Describe the differences and let the reviewer judge.
 - Name the image that it matches, and give the percentage. When all listed images were compared, distinctive outlines that scored 99% or more had the same source picture in every example checked, but most of them had different markings inside, so they were not redundant. Simple shapes, such as round cells, often scored that high without being copies.
 - A low score does not rule out a copy that was cropped or had parts added or moved. Look at the picture as well.
-- If a contributor sends an improved version of their own image, point that out. Replacing the file of the existing image may be better than adding another.
+- If a contributor sends an improved version of their own image in the same format, point that out. Replacing the file of the existing image may be better than adding another.
+
+### Vector versions
+
+Compare the format of the original files: `file.type` in the results of `compare_silhouettes`. Expect the PNG to be the earlier one and the SVG to be the later one.
+
+- **Check the credit.** Get the `attribution` of the earlier image from `get_image`. The newer submission must give the same credit, and may add credit for whoever vectorized it, such as `Jane Doe (vectorized by John Roe)`. If any of the earlier credit is missing or changed, point that out, and suggest a corrected attribution for the reviewer to consider.
+- **Check the license.** The earlier image's license applies to a vector version of it. Point out a newer license that is more permissive, unless the author of the earlier image chose it.
+- **If the PNG is the later one,** that is strange, since it adds nothing to the SVG. Point it out, and look for a reason, such as a different source or a mistaken upload. Do not assume that this exception covers it. Let the reviewer decide.
 
 ## Does it show the organism accurately?
 
