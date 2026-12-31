@@ -10,7 +10,7 @@ The reviewer may disagree with you. Make that easy: keep what you observed apart
 2. `view_silhouette`: write down what you see _before_ considering the name. Then compare that with the name.
 3. `find_similar_silhouettes`: look for copies among all images. `compare_silhouettes`: look for duplicates among relatives, and for traits that they share.
 4. Gather evidence on each question below. Answer all of them, even if one already seems to rule the submission out, since the reviewer may not agree with you about it.
-5. Suggest nodes. Read the `nodes` guide. The specific node is normally the taxon that the contributor identified. Check whether that identification is too general. The reviewer has the final say on the specific node, the general node, and everything else recorded about the image.
+5. Suggest nodes. Read the `nodes` guide. The specific node is normally the taxon that the contributor identified. Check whether that identification is too general. Also check that the taxon named by `identifier` is the same as the node it is linked to, since some links are wrong: `get_external_lineage` gives both names. If they are different taxa, and not synonyms, say which links should move, and to which node. The reviewer has the final say on the specific node, the general node, and everything else recorded about the image.
 6. Report, in the format at the end.
 
 Research one submission at a time. If there are several by one contributor, `get_contributor` shows their other work, which often answers questions about attribution.
@@ -57,6 +57,8 @@ Put any such sign at the top of your report. If it is unclear whether AI generat
 - **Credit to someone else:** only the author, or whoever holds the rights, can release a work under a license. If `attribution` names an artist who is not the contributor, look up the artist and the original. Report whether you found the license stated by the artist or publisher. If not, draft an email asking where the picture came from and where its license is stated. This matters most for a professional artist, and for CC0 or the public domain, which give up all rights.
 - **Point out** an attribution that names someone other than the contributor without saying how the work may be used, a source that you could not check, or a resemblance to a well-known artwork or logo.
 - If the source is a figure in a paper, look for who made the illustration, who may not be an author. Check the figure's caption, the Acknowledgments, and the Author Contributions. Often it is not stated. In that case, credit the authors of the paper, and say in your report that you looked.
+- **Look for the original on Wikimedia Commons.** Many artists who work on extinct animals have a category there, such as `Category:Mauricio Antón`. Each file's page gives its license, its source, and often the species. Set the original beside the submission, turned the same way.
+- **If it combines several works,** find each one. Each author must be credited, and every license must permit it. Check that they all show the same species: if not, point that out.
 - Never conclude that someone copied a work from resemblance alone. State what you saw, with links.
 
 ## Is it redundant?
