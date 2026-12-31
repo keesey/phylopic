@@ -174,6 +174,96 @@ describe("taxonomy", () => {
         expect(orphan.status).toBe(409)
     })
 
+    it("refuses to import a synonym, and names the accepted taxon", async () => {
+        const usage = { accepted: "Metazoa", acceptedKey: 1, kingdom: "Animalia", kingdomKey: 1, scientificName: "Zoa" }
+        vi.stubGlobal("fetch", async () => Response.json({ ...usage, key: 9 }))
+        const body = { identifier: "gbif.org/species/9", ...REASON }
+        const result = await call("nodes/import", { body, method: "POST" })
+        expect(result).toMatchObject({ body: { accepted: "gbif.org/species/1" }, status: 409 })
+        // One that is already linked is not a problem.
+        vi.stubGlobal("fetch", async () => Response.json({ ...usage, acceptedKey: 2, key: 1 }))
+        const linked = await call("nodes/import", {
+            body: { ...body, identifier: "gbif.org/species/1" },
+            method: "POST",
+        })
+        expect(linked.status).toBe(200)
+    })
+
+    it("searches external databases, reporting one that fails", async () => {
+        vi.stubGlobal("fetch", async (url: string) => {
+            if (url.includes("gbif")) {
+                return Response.json({
+                    results: [
+                        { canonicalName: "Metazoa alba", key: 3, scientificName: "Metazoa alba" },
+                        { canonicalName: "Metazoa", key: 1, kingdom: "Animalia", scientificName: "Metazoa Haeckel" },
+                    ],
+                })
+            }
+            if (url.includes("paleobiodb")) {
+                return Response.json({
+                    records: [{ acc: "txn:7", acn: "Animalia", nam: "Metazoa", oid: "txn:8", rnk: 23 }],
+                })
+            }
+            if (url.includes("ncbi")) {
+                return Response.json({
+                    reports: [
+                        { taxonomy: { current_scientific_name: { name: "Animalia" }, rank: "NO_RANK", tax_id: 4 } },
+                    ],
+                })
+            }
+            return new Response("", { status: 500 })
+        })
+        const { body } = await call("taxa/search", { query: { text: "metazoa" } })
+        expect(body.items).toMatchObject([
+            { identifier: "gbif.org/species/1", node: { uuid: METAZOA } },
+            { identifier: "gbif.org/species/3", node: null },
+            {
+                accepted: { name: "Animalia" },
+                identifier: "ncbi.nlm.nih.gov/taxid/4",
+                name: "metazoa",
+                rank: "no rank",
+            },
+            { accepted: { identifier: "paleobiodb.org/txn/7", name: "Animalia" }, identifier: "paleobiodb.org/txn/8" },
+        ])
+        expect(body.unavailable).toMatchObject([{ authority: "opentreeoflife.org" }])
+    })
+
+    it("gets a lineage from NCBI, following an ID that was merged into another", async () => {
+        vi.stubGlobal("fetch", async (url: string) =>
+            Response.json({
+                taxonomy_nodes: url.endsWith("/12")
+                    ? [{ taxonomy: { lineage: [1, 131567, 20, 21], organism_name: "Zoon", tax_id: 13 } }]
+                    : [
+                          { taxonomy: { organism_name: "Zoa", tax_id: 20 } },
+                          { taxonomy: { organism_name: "Zoonidae", tax_id: 21 } },
+                      ],
+            }),
+        )
+        const { body } = await call("taxa/lineage", { query: { identifier: "ncbi.nlm.nih.gov/taxid/12" } })
+        expect(body.accepted).toEqual({ identifier: "ncbi.nlm.nih.gov/taxid/13", name: "Zoon" })
+        expect(body.items.map(({ names }: { names: string[] }) => names[0])).toEqual(["Zoon", "Zoonidae", "Zoa"])
+        const named = await call("taxa/lineage", { query: { identifier: "ncbi.nlm.nih.gov/taxid/Zoon" } })
+        expect(named.status).toBe(404)
+    })
+
+    it("gets an external lineage with linked nodes", async () => {
+        vi.stubGlobal("fetch", async () =>
+            Response.json({
+                genus: "Zoon",
+                genusKey: 5,
+                key: 5,
+                kingdom: "Metazoa",
+                kingdomKey: 1,
+                scientificName: "Zoon",
+            }),
+        )
+        const { body } = await call("taxa/lineage", { query: { identifier: "gbif.org/species/5" } })
+        expect(body.items).toMatchObject([
+            { identifier: "gbif.org/species/5", node: null },
+            { identifier: "gbif.org/species/1", node: { uuid: METAZOA } },
+        ])
+    })
+
     it("deletes and re-adds an external link", async () => {
         const query = { authority: "gbif.org", namespace: "species", objectID: "1" }
         const route = "externals/[authority]/[namespace]/[objectID]"

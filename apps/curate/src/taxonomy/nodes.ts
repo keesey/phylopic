@@ -72,6 +72,15 @@ export const resolveNode = async (
         }
         missing.push(taxon)
     }
+    if (missing.length && lineage.accepted) {
+        const { title, ...accepted } = lineage.accepted
+        const identifier = [accepted.authority, accepted.namespace, accepted.objectID].join("/")
+        throw new HTTPError(
+            409,
+            `${authority}/${namespace}/${objectID} is a synonym of ${title} (${identifier}), according to ${authority}. Use that instead, or create the node directly if it should be separate.`,
+            { accepted: identifier },
+        )
+    }
     if (!node) {
         throw new HTTPError(
             409,

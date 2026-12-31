@@ -112,6 +112,21 @@ describe("MCP server", () => {
         expect(tools.filter(({ annotations }) => !annotations?.readOnlyHint)).toEqual([])
     })
 
+    it("has a guide for each topic that the instructions mention", async () => {
+        const topics = [...(client.getInstructions() ?? "").matchAll(/^- `(\w+)`:/gm)].map(([, topic]) => topic)
+        expect(topics).toHaveLength(4)
+        const { tools } = await client.listTools()
+        for (const topic of topics) {
+            const { content } = (await client.callTool({ arguments: { topic }, name: "read_guide" })) as {
+                content: { text: string }[]
+            }
+            // Every tool that a guide names must exist.
+            for (const [, name] of content[0].text.matchAll(/`([a-z]+(?:_[a-z]+)+)`/g)) {
+                expect(tools.map(tool => tool.name)).toContain(name)
+            }
+        }
+    })
+
     it("lists submissions, and gets one with its node and lineage", async () => {
         expect((await use("list_submissions")).data.items).toMatchObject([{ hash: HASH }])
         expect((await use("list_submissions", { status: "incomplete" })).data.items).toEqual([])
@@ -204,6 +219,10 @@ describe("MCP server", () => {
             { number: 3, relation: "closest illustrated supertaxon", uuid: OTHER_IMAGE },
         ])
         expect(data.notShown).toBe(0)
+        expect(data.items[0].outlineMatch).toBeUndefined()
+        // The square matches the square, but not the circle.
+        expect(data.items[2].outlineMatch.percent).toBeGreaterThanOrEqual(99)
+        expect(data.items[1].outlineMatch.percent).toBeLessThan(95)
         expect((await sharp(png).metadata()).width).toBeGreaterThan(900)
     })
 

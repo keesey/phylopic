@@ -31,8 +31,8 @@ const convertBMP = (data: Buffer) =>
         child.stdin.end(data)
     })
 
-/** Fits an image into a square, on a background that it can be seen against. */
-export const render = async ({ data, type }: SourceFile, size: number): Promise<Rendering> => {
+/** Opens a file for drawing at a given size. */
+export const openImage = async ({ data, type }: SourceFile, size: number) => {
     const input = type === "image/bmp" ? await convertBMP(data) : data
     const metadata = await sharp(input).metadata()
     const { height, width } = metadata
@@ -41,14 +41,19 @@ export const render = async ({ data, type }: SourceFile, size: number): Promise<
         metadata.format === "svg"
             ? Math.min(MAX_DENSITY, Math.max(1, ((metadata.density ?? 72) * size) / Math.max(width, height)))
             : undefined
-    const draw = (background: string) =>
+    const image = () =>
         sharp(input, { density })
             .autoOrient()
             .resize({ fit: "inside", height: size, width: size, withoutEnlargement: false })
-            .flatten({ background })
-            .toColorspace("srgb")
-            .png()
-            .toBuffer({ resolveWithObject: true })
+    return { image, metadata }
+}
+
+/** Fits an image into a square, on a background that it can be seen against. */
+export const render = async (file: SourceFile, size: number): Promise<Rendering> => {
+    const { image, metadata } = await openImage(file, size)
+    const { height, width } = metadata
+    const draw = (background: string) =>
+        image().flatten({ background }).toColorspace("srgb").png().toBuffer({ resolveWithObject: true })
     const notes: string[] = []
     let output = await draw("#fff")
     const isUniform = async (png: Buffer) => (await sharp(png).stats()).channels.every(({ max, min }) => max - min < 8)
@@ -64,7 +69,7 @@ export const render = async ({ data, type }: SourceFile, size: number): Promise<
         notes.push(`Only the first of ${metadata.pages} frames is shown.`)
     }
     return {
-        file: { bytes: data.length, height, type, width },
+        file: { bytes: file.data.length, height, type: file.type, width },
         height: output.info.height,
         notes,
         png: output.data,

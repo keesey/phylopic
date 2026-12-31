@@ -1,6 +1,6 @@
 # _PhyloPic_ Curation API
 
-This [Next.js](https://nextjs.org/) application is an API for managing data for [_PhyloPic_](https://www.phylopic.org): reviewing submissions, revising taxonomy, and maintaining images. It is meant to be used by AI agents, through the [MCP server](#mcp-server) included here, under a curator's direction. It has no web pages.
+This [Next.js](https://nextjs.org/) application is an API for managing data for [_PhyloPic_](https://www.phylopic.org): submissions, taxonomy, and images. It is meant to be used by AI agents, through the [MCP server](#mcp-server) included here, under a curator's direction. It has no web pages.
 
 It is intended to replace the [Editing webapp](../edit).
 
@@ -26,30 +26,11 @@ It requires the [PostgreSQL](https://www.postgresql.org/download/) server, not o
 yarn dev
 ```
 
-This requires the following environment variables in `.env.local`:
+This requires a `.env.local` file. Copy [`.env.example`](./.env.example), which explains each variable, and fill in the values:
 
-| Variable               | Purpose                                                                    |
-| ---------------------- | -------------------------------------------------------------------------- |
-| `CURATE_API_TOKEN`     | Token that callers must send. Use `openssl rand -hex 32`.                  |
-| `PGHOST`               | Postgres host for `phylopic-source`                                        |
-| `PGPASSWORD`           | Postgres password                                                          |
-| `PGUSER`               | Postgres login role (`phylopic_source`)                                    |
-| `S3_ACCESS_KEY_ID`     | Access key for the uploads and source-image buckets (`phylopic-editorial`) |
-| `S3_REGION`            | Region of those buckets                                                    |
-| `S3_SECRET_ACCESS_KEY` | Secret key for those buckets                                               |
-
-These are optional:
-
-| Variable                | Purpose                                                                                |
-| ----------------------- | -------------------------------------------------------------------------------------- |
-| `CURATE_CURATOR`        | Name of the curator, for the operation log                                             |
-| `CURATE_LOG_DIR`        | Directory of the operation log (default: `.curation-log`, ignored by Git)              |
-| `KV_REST_API_TOKEN`     | Token for fundraiser storage; same as in [`www`](../www)                               |
-| `KV_REST_API_URL`       | URL of fundraiser storage; same as in [`www`](../www)                                  |
-| `PGPORT`                | Postgres port                                                                          |
-| `SES_ACCESS_KEY_ID`     | Access key for email (`phylopic-ses-sender`); same as in [`contribute`](../contribute) |
-| `SES_REGION`            | Region of the verified SES identity                                                    |
-| `SES_SECRET_ACCESS_KEY` | Secret key for email                                                                   |
+```sh
+cp -n .env.example .env.local
+```
 
 Both scripts set `TZ=UTC`. Timestamps in the source database have no time zone, so they would be misread in any other.
 
@@ -70,18 +51,24 @@ It takes these from the environment, if set:
 
 If `.env.local` has a token, start sample data with the same one: `CURATE_API_TOKEN=… yarn dev:local`.
 
-| Tool                                                    | Purpose                                                                                 |
-| ------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `get_status`                                            | Whether the API is running, with live or sample data                                    |
-| `list_submissions`, `get_submission`                    | The review queue, and a submission with its contributor, node, and lineage              |
-| `view_silhouette`                                       | A picture of a submission or image                                                      |
-| `compare_silhouettes`                                   | A picture of a submission or image beside existing images of the same or related taxa   |
-| `search_nodes`, `resolve_identifiers`                   | Nodes by name or external identifier                                                    |
-| `get_node`, `list_node_children`, `list_node_externals` | A node with its lineage, children, and external links                                   |
-| `get_node_illustration`                                 | General nodes in use for a node's images, and its smallest supertaxon with other images |
-| `list_node_images`, `get_image`                         | Images of a node or clade, and an image's details                                       |
-| `get_contributor`                                       | A contributor, with images and pending submissions, but not their email address         |
-| `list_operations`, `get_operation`                      | The operation log                                                                       |
+| Tool                                                    | Purpose                                                                                                                      |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `get_status`                                            | Whether the API is running, with live or sample data                                                                         |
+| `read_guide`                                            | The [guide for agents](./mcp/guide), by topic                                                                                |
+| `list_submissions`, `get_submission`                    | The review queue, and a submission with its contributor, node, and lineage                                                   |
+| `view_silhouette`                                       | A picture of a submission or image                                                                                           |
+| `compare_silhouettes`                                   | A picture of a submission or image beside existing images of the same or related taxa, with how closely each outline matches |
+| `search_nodes`, `resolve_identifiers`                   | Nodes by name or external identifier                                                                                         |
+| `search_external_taxa`, `get_external_lineage`          | Taxa in GBIF, NCBI, the Open Tree of Life, and the Paleobiology Database, with the nodes linked to them                      |
+| `get_node`, `list_node_children`, `list_node_externals` | A node with its lineage, children, and external links                                                                        |
+| `get_node_illustration`                                 | General nodes in use for a node's images, and its smallest supertaxon with other images                                      |
+| `list_node_images`, `get_image`                         | Images of a node or clade, and an image's details                                                                            |
+| `get_contributor`                                       | A contributor, with images and pending submissions, but not their email address                                              |
+| `list_operations`, `get_operation`                      | The operation log                                                                                                            |
+
+**Agents do not review submissions.** They give information and recommendations to a human reviewer, who approves or rejects each one, and has the final say on its nodes and other details.
+
+Agents are told to read the guide before each kind of task. It covers [submissions](./mcp/guide/submissions.md), [choosing nodes](./mcp/guide/nodes.md), [taxonomic revisions](./mcp/guide/taxonomy.md), and [maintenance](./mcp/guide/maintenance.md). To change how agents make decisions, edit those files; no restart is needed.
 
 Viewing BMP files requires [ImageMagick](https://imagemagick.org), which [`publish`](../publish) also needs.
 
@@ -93,22 +80,24 @@ Every route under `/api` requires the header `Authorization: Bearer {CURATE_API_
 
 Lists return `{ items, next }`. To get the next page, send `next` as `page`. Single records return `{ data, fingerprint }`.
 
-| Route (under `/api`)                                                  | Returns                                                                                 |
-| --------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `status`                                                              | Whether the database and storage are reachable, and are `live` or `local`               |
-| `submissions`                                                         | Submissions, optionally with a `status` of `submitted` or `incomplete`                  |
-| `submissions/{hash}`, `submissions/{hash}/file`                       | A submission, and its image file                                                        |
-| `images`, `images/{uuid}`, `images/{uuid}/file`                       | Images, and their source files                                                          |
-| `nodes`, `nodes/{uuid}`                                               | Nodes                                                                                   |
-| `nodes/search?text=`                                                  | Nodes with matching names                                                               |
-| `nodes/resolve?identifier=`                                           | Nodes linked to external identifiers (may be repeated)                                  |
-| `nodes/{uuid}/children`, `…/externals`, `…/lineage`                   | A node's children, external links, and lineage                                          |
-| `nodes/{uuid}/images?role=`                                           | Images with the node as their `specific` (default) or `general` node, or in its `clade` |
-| `nodes/{uuid}/illustration`                                           | How a node is illustrated, for choosing a general node                                  |
-| `externals`, `externals/{authority}`, `…/{namespace}`, `…/{objectID}` | External links                                                                          |
-| `contributors`, `contributors/{uuid}`, `…/images`, `…/submissions`    | Contributors, without their email addresses                                             |
-| `fundraiser?campaign=`                                                | A fundraiser campaign                                                                   |
-| `operations?target=`, `operations/{id}`                               | The [operation log](#operation-log)                                                     |
+| Route (under `/api`)                                                  | Returns                                                                                        |
+| --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `status`                                                              | Whether the database and storage are reachable, and are `live` or `local`                      |
+| `submissions`                                                         | Submissions, optionally with a `status` of `submitted` or `incomplete`                         |
+| `submissions/{hash}`, `submissions/{hash}/file`                       | A submission, and its image file                                                               |
+| `images`, `images/{uuid}`, `images/{uuid}/file`                       | Images, and their source files                                                                 |
+| `nodes`, `nodes/{uuid}`                                               | Nodes                                                                                          |
+| `nodes/search?text=`                                                  | Nodes with matching names                                                                      |
+| `nodes/resolve?identifier=`                                           | Nodes linked to external identifiers (may be repeated)                                         |
+| `taxa/search?text=`                                                   | Matches in external databases, with linked nodes, and any databases that could not be searched |
+| `taxa/lineage?identifier=`                                            | A taxon\'s lineage in an external database, with linked nodes                                  |
+| `nodes/{uuid}/children`, `…/externals`, `…/lineage`                   | A node's children, external links, and lineage                                                 |
+| `nodes/{uuid}/images?role=`                                           | Images with the node as their `specific` (default) or `general` node, or in its `clade`        |
+| `nodes/{uuid}/illustration`                                           | How a node is illustrated, for choosing a general node                                         |
+| `externals`, `externals/{authority}`, `…/{namespace}`, `…/{objectID}` | External links                                                                                 |
+| `contributors`, `contributors/{uuid}`, `…/images`, `…/submissions`    | Contributors, without their email addresses                                                    |
+| `fundraiser?campaign=`                                                | A fundraiser campaign                                                                          |
+| `operations?target=`, `operations/{id}`                               | The [operation log](#operation-log)                                                            |
 
 ## Writing
 
@@ -119,27 +108,27 @@ Every write takes a JSON body, which may include:
 - `dryRun`: if `true`, returns what would change, without changing anything.
 - `fingerprint`: from the last read of the record. Required wherever a record is changed. If the record has changed since, the write is refused with status `409` and the current record.
 
-| Route (under `/api`)                           | Method          | Other fields                               | Effect                                                                    |
-| ---------------------------------------------- | --------------- | ------------------------------------------ | ------------------------------------------------------------------------- |
-| `submissions/{hash}`                           | `PATCH`         | `data`                                     | Edits a submission                                                        |
-| `submissions/{hash}/accept`                    | `POST`          | `general`, `unlisted`                      | Creates an image, and any nodes it needs                                  |
-| `submissions/{hash}/reject`                    | `POST`          | `email: { subject, body }`                 | Removes a submission, and notifies the contributor if `email` is given    |
-| `images/{uuid}`                                | `PATCH`         | `data`                                     | Edits an image. A new `specific` node clears `general` unless it is given |
-| `images/{uuid}`                                | `DELETE`        |                                            | Deletes an image                                                          |
-| `images/{uuid}/restore`                        | `POST`          |                                            | Restores a deleted image                                                  |
-| `images/{uuid}/file`                           | `PUT`           | `data` (base64), `type`                    | Replaces a source file                                                    |
-| `nodes`                                        | `POST`          | `names`, `parent`                          | Creates a node                                                            |
-| `nodes/import`                                 | `POST`          | `identifier`                               | Finds or creates the node for a GBIF, Open Tree of Life, or PBDB taxon    |
-| `nodes/{uuid}`                                 | `PATCH`         | `data: { names, parent }`                  | Edits a node                                                              |
-| `nodes/{uuid}`                                 | `DELETE`        |                                            | Deletes a node that nothing refers to                                     |
-| `nodes/{uuid}/merge`                           | `POST`          | `suppressed`, `suppressedFingerprint`      | Merges the `suppressed` node into this one                                |
-| `nodes/{uuid}/split`                           | `POST`          | `names`, `children`, `externals`, `images` | Moves these into a new node with the same parent                          |
-| `nodes/{uuid}/restore`                         | `POST`          |                                            | Restores a deleted node by itself                                         |
-| `externals/{authority}/{namespace}/{objectID}` | `PUT`, `DELETE` | `node`, `title`                            | Sets or deletes an external link                                          |
-| `contributors/{uuid}`                          | `PATCH`         | `data: { name, showEmailAddress }`         | Edits a contributor                                                       |
-| `contributors/{uuid}/email`                    | `POST`          | `subject`, `body`                          | Emails a contributor                                                      |
-| `fundraiser`                                   | `PATCH`         | `campaign`, `goalCents`, `manualCents`     | Edits a fundraiser campaign                                               |
-| `operations/{id}/undo`                         | `POST`          |                                            | Undoes an operation                                                       |
+| Route (under `/api`)                           | Method          | Other fields                               | Effect                                                                                          |
+| ---------------------------------------------- | --------------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| `submissions/{hash}`                           | `PATCH`         | `data`                                     | Edits a submission                                                                              |
+| `submissions/{hash}/accept`                    | `POST`          | `general`, `unlisted`                      | Creates an image, and any nodes it needs                                                        |
+| `submissions/{hash}/reject`                    | `POST`          | `email: { subject, body }`                 | Removes a submission, and notifies the contributor if `email` is given                          |
+| `images/{uuid}`                                | `PATCH`         | `data`                                     | Edits an image. A new `specific` node clears `general` unless it is given                       |
+| `images/{uuid}`                                | `DELETE`        |                                            | Deletes an image                                                                                |
+| `images/{uuid}/restore`                        | `POST`          |                                            | Restores a deleted image                                                                        |
+| `images/{uuid}/file`                           | `PUT`           | `data` (base64), `type`                    | Replaces a source file                                                                          |
+| `nodes`                                        | `POST`          | `names`, `parent`                          | Creates a node                                                                                  |
+| `nodes/import`                                 | `POST`          | `identifier`                               | Finds or creates the node for a GBIF, NCBI, Open Tree of Life, or PBDB taxon. Refuses a synonym |
+| `nodes/{uuid}`                                 | `PATCH`         | `data: { names, parent }`                  | Edits a node                                                                                    |
+| `nodes/{uuid}`                                 | `DELETE`        |                                            | Deletes a node that nothing refers to                                                           |
+| `nodes/{uuid}/merge`                           | `POST`          | `suppressed`, `suppressedFingerprint`      | Merges the `suppressed` node into this one                                                      |
+| `nodes/{uuid}/split`                           | `POST`          | `names`, `children`, `externals`, `images` | Moves these into a new node with the same parent                                                |
+| `nodes/{uuid}/restore`                         | `POST`          |                                            | Restores a deleted node by itself                                                               |
+| `externals/{authority}/{namespace}/{objectID}` | `PUT`, `DELETE` | `node`, `title`                            | Sets or deletes an external link                                                                |
+| `contributors/{uuid}`                          | `PATCH`         | `data: { name, showEmailAddress }`         | Edits a contributor                                                                             |
+| `contributors/{uuid}/email`                    | `POST`          | `subject`, `body`                          | Emails a contributor                                                                            |
+| `fundraiser`                                   | `PATCH`         | `campaign`, `goalCents`, `manualCents`     | Edits a fundraiser campaign                                                                     |
+| `operations/{id}/undo`                         | `POST`          |                                            | Undoes an operation                                                                             |
 
 Names may be plain text, such as `Homo sapiens Linnaeus 1758`. The first one is canonical.
 

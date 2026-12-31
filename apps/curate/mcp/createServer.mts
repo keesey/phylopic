@@ -1,15 +1,25 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import type { CallToolResult, ToolAnnotations } from "@modelcontextprotocol/sdk/types.js"
 import type { External, Image, Node, Submission } from "@phylopic/source-models"
+import { readFile } from "node:fs/promises"
 import { z } from "zod"
 import { APIError, type CurationAPI, path } from "./CurationAPI.mts"
 import { INSTRUCTIONS } from "./instructions.mts"
+import { matchOutlines, trace } from "./outline.mts"
 import { arrange, render, type Rendering } from "./render.mts"
 
 type List<T> = Readonly<{ items: readonly T[]; next?: number | string }>
 type NodeRecord = Node & Readonly<{ uuid: string }>
 type ImageRecord = Image & Readonly<{ uuid: string }>
 type Single<T> = Readonly<{ data: T; fingerprint: string }>
+type ExternalSearch = Readonly<{
+    items: readonly (Readonly<Record<string, unknown>> & Readonly<{ node: NodeRecord | null }>)[]
+    unavailable: readonly unknown[]
+}>
+type ExternalLineage = Readonly<{
+    accepted?: unknown
+    items: readonly Readonly<{ identifier: string; names: readonly string[]; node: NodeRecord | null }>[]
+}>
 type Illustration = Readonly<{
     cladeImages: number
     closestIllustratedAncestor: Readonly<{ cladeImages: number; node: NodeRecord }> | null
@@ -17,7 +27,7 @@ type Illustration = Readonly<{
     specificImages: number
 }>
 
-const READ_ONLY = { openWorldHint: false, readOnlyHint: true }
+const GUIDES = ["submissions", "nodes", "taxonomy", "maintenance"] as const
 const MAX_TILES = 12
 const NODE_PREFIX = "phylopic.org/nodes/"
 
@@ -87,10 +97,11 @@ export const createServer = (api: CurationAPI) => {
         description: string,
         inputSchema: Shape,
         run: (args: z.objectOutputType<Shape, z.ZodTypeAny>) => Promise<CallToolResult["content"]>,
+        openWorldHint = false,
     ) =>
         registerTool(
             name,
-            { annotations: READ_ONLY, description, inputSchema },
+            { annotations: { openWorldHint, readOnlyHint: true }, description, inputSchema },
             async (args: z.objectOutputType<Shape, z.ZodTypeAny>) => {
                 try {
                     return { content: await run(args) }
@@ -143,8 +154,17 @@ export const createServer = (api: CurationAPI) => {
     )
 
     register(
+        "read_guide",
+        "Reads PhyloPic's guide to a kind of curation. Read the one for your task before starting.",
+        { topic: z.enum(GUIDES) },
+        async ({ topic }) => [
+            { text: await readFile(new URL(`./guide/${topic}.md`, import.meta.url), "utf8"), type: "text" },
+        ],
+    )
+
+    register(
         "list_submissions",
-        "Lists submissions awaiting review. A page may have few or no items and still have a `next` page.",
+        "Lists submissions awaiting the curator's review. A page may have few or no items and still have a `next` page.",
         {
             page: z.string().optional().describe("From `next` in the previous page. Omit for the first page."),
             status: z
@@ -179,14 +199,46 @@ export const createServer = (api: CurationAPI) => {
 
     register(
         "search_nodes",
-        "Finds nodes with a name containing the text. Common names are included. Author names are stored apart from scientific names, so search for one or the other. No results does not mean that the taxon is absent: try synonyms and spelling variants, and resolve_identifiers.",
+        "Finds nodes with a name containing the text. Common names are included. Author names are stored apart from scientific names, so search for one or the other. No results does not mean that the taxon is absent: try synonyms and spelling variants, and search_external_taxa.",
         { page, text: z.string().trim().min(1) },
         async query => [text(summarizeList(await api.json<List<NodeRecord>>("nodes/search", query), summarizeNode))],
     )
 
     register(
+        "search_external_taxa",
+        "Searches GBIF (scientific and English common names), NCBI (exact scientific names and synonyms), the Open Tree of Life (scientific names, tolerating misspellings), and the Paleobiology Database (exact scientific names). Each result has the PhyloPic node that it is linked to, or null. `accepted` is the name that the database prefers. Databases in `unavailable` could not be searched.",
+        { text: z.string().trim().min(2) },
+        async query => {
+            const { items, unavailable } = await api.json<ExternalSearch>("taxa/search", query)
+            return [
+                text({
+                    items: items.map(({ node, ...item }) => ({ ...item, node: node && summarizeNode(node) })),
+                    unavailable,
+                }),
+            ]
+        },
+        true,
+    )
+
+    register(
+        "get_external_lineage",
+        "Gets the lineage of a taxon in GBIF, NCBI, the Open Tree of Life, or the Paleobiology Database, leafward to rootward, with the PhyloPic node that each ancestor is linked to, or null. `accepted` is present if that database considers it a synonym.",
+        { identifier: z.string().min(1).describe("Such as `gbif.org/species/212` or `ncbi.nlm.nih.gov/taxid/9696`.") },
+        async query => {
+            const { accepted, items } = await api.json<ExternalLineage>("taxa/lineage", query)
+            return [
+                text({
+                    accepted,
+                    items: items.map(({ node, ...item }) => ({ ...item, node: node && summarizeNode(node) })),
+                }),
+            ]
+        },
+        true,
+    )
+
+    register(
         "resolve_identifiers",
-        "Finds the nodes linked to external taxa, such as `gbif.org/species/212`, `opentreeoflife.org/taxonomy/81461`, or `paleobiodb.org/txn/52775`. Those in `unlinked` have no node.",
+        "Finds the nodes linked to external taxa, such as `gbif.org/species/212`, `ncbi.nlm.nih.gov/taxid/9696`, `opentreeoflife.org/taxonomy/81461`, or `paleobiodb.org/txn/52775`. Those in `unlinked` have no node.",
         { identifiers: z.array(z.string().min(1)).min(1).max(50) },
         async ({ identifiers }) => {
             const found = await api.json<Record<string, NodeRecord>>("nodes/resolve", { identifier: identifiers })
@@ -353,7 +405,7 @@ export const createServer = (api: CurationAPI) => {
 
     register(
         "compare_silhouettes",
-        `Shows a submission or image (number 1) beside others in one numbered picture, all at the same size. By default, the others are existing images of the same taxon, then of its descendants, then of its closest illustrated supertaxon. To see more, list them with list_node_images and pass their UUIDs, up to ${MAX_TILES - 1} at a time.`,
+        `Shows a submission or image (number 1) beside others in one numbered picture, all at the same size, and measures how closely the outline of each matches it. outlineMatch.percent ignores position, size, rotation, mirroring, color, and slight differences at the edges. Copies score 99 or more. By default, the others are existing images of the same taxon, then of its descendants, then of its closest illustrated supertaxon. To see more, list them with list_node_images and pass their UUIDs, up to ${MAX_TILES - 1} at a time.`,
         {
             others: z
                 .array(z.string().uuid())
@@ -382,19 +434,28 @@ export const createServer = (api: CurationAPI) => {
             // One unreadable file should not hide the rest.
             const results = await mapInBatches(items, 4, async item => {
                 try {
-                    return { rendering: await draw(item, tileSize) }
+                    const file = await api.file(getFileRoute(item))
+                    return { outline: await trace(file), rendering: await render(file, tileSize) }
                 } catch (e) {
                     if (e instanceof APIError && e.status !== 404) {
                         throw e
                     }
-                    return { error: getMessage(e), rendering: null }
+                    return { error: getMessage(e), outline: null, rendering: null }
                 }
             })
+            const subjectOutline = results[0].outline
             return [
                 text({
                     items: items.map((item, index) => {
-                        const { error, rendering } = results[index]
-                        return { number: index + 1, ...item, ...(rendering ? describeRendering(rendering) : { error }) }
+                        const { error, outline, rendering } = results[index]
+                        return {
+                            number: index + 1,
+                            ...item,
+                            ...(index && outline && subjectOutline
+                                ? { outlineMatch: matchOutlines(subjectOutline, outline) }
+                                : null),
+                            ...(rendering ? describeRendering(rendering) : { error }),
+                        }
                     }),
                     notShown: Math.max(0, comparisons.total - comparisons.found.length),
                 }),

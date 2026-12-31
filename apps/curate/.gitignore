@@ -1,2 +1,5 @@
 # Operation log
 .curation-log
+
+# Documentation of the configuration, without values
+!.env.example

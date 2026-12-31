@@ -1,0 +1,89 @@
+# Researching a submission for its reviewer
+
+**You are not the reviewer.** A person reviews every submission and decides whether to approve or reject it. Your part is to gather what they need, point out what they might miss, and recommend what to do. Never describe a submission as accepted, rejected, or reviewed on the strength of your own work, and never take silence for approval.
+
+The reviewer may disagree with you. Make that easy: keep what you observed apart from what you conclude, and say how sure you are of each.
+
+## Steps
+
+1. `get_submission`: note the contributor, attribution, license, identifier, and `newTaxonName`.
+2. `view_silhouette`: write down what you see _before_ considering the name. Then compare that with the name.
+3. `compare_silhouettes`: look for duplicates, and for traits that relatives share.
+4. Gather evidence on each question below. Answer all of them, even if one already seems to rule the submission out, since the reviewer may not agree with you about it.
+5. Suggest nodes. Read the `nodes` guide. The reviewer has the final say on the specific node, the general node, and everything else recorded about the image.
+6. Report, in the format at the end.
+
+Research one submission at a time. If there are several by one contributor, `get_contributor` shows their other work, which often answers questions about attribution.
+
+If the evidence does not settle a question, say "unclear" and what would settle it. That is more useful to the reviewer than a guess.
+
+## Is it a silhouette?
+
+It should be one solid shape (or a few, for parts that are apart or for a group) that can be recognized by its outline.
+
+- **Fine:** internal gaps and thin lines that separate limbs, wings, or segments; any single color; a transparent or plain background.
+- **Not fine:** photographs, shading, gradients, or color patterns; outlines that are not filled; text, signatures, watermarks, frames, scale bars, or scenery.
+- **Point out** flaws that could be fixed, such as a stray mark or a leftover background. The reviewer may want to fix it or ask for a new file.
+
+Check `notes` from the viewing tool: a white silhouette is not blank. The uploader requires raster files to be at least 512 pixels on one side and 65,536 square pixels in area. Report smaller ones.
+
+## Is it AI-generated?
+
+**AI-generated silhouettes are never accepted, without exception.** If the contributor or a source says that an AI generated the image, recommend rejection, whatever its other merits.
+
+AI tools may be used for low-level work, such as a first attempt at extracting a silhouette from a photograph. The shape must come from the photograph or from the artist, not from the AI. The license of the photograph still matters.
+
+Generated images cannot be identified reliably by eye, so report signs of it and do not state it as fact:
+
+- anatomy that is wrong in ways that an artist or a tracing would not be, such as limbs that merge, extra digits, or parts that do not connect
+- a generic animal that lacks the features of the species named
+- mention of an AI tool in the attribution, or in the file itself
+- many submissions at once, in differing styles
+
+Put any such sign at the top of your report. If it is unclear whether AI generated the shape or only helped to extract it, suggest that the reviewer ask the contributor.
+
+## Is it validly attributed?
+
+`attribution` credits the author of the image. If it is empty, the image has no credit line, which only the public domain licenses allow.
+
+- The license must be one that the source permits. A silhouette traced from someone else's photograph or drawing depends on the license of that work.
+- Accepted entries credit sources in forms such as `Jane Doe (silhouette), John Roe (photograph)`, `Jane Doe (original photograph)`, or `Jane Doe (modified)`.
+- **Point out** an attribution that names someone other than the contributor without saying how the work may be used, a source that you could not check, or a resemblance to a well-known artwork or logo.
+- Never conclude that someone copied a work from resemblance alone. State what you saw, with links.
+
+## Is it redundant?
+
+Use `compare_silhouettes`, which measures how closely each outline matches. It shows only the closest relatives: if `notShown` is not 0, get the rest from `list_node_images` and compare those too. Do not call a submission original until you have checked every image of the same species.
+
+- **Redundant:** its outline matches that of an existing image almost perfectly, apart from simple transformations such as mirroring, rotation, moving, or resizing. Color does not matter. Expect an `outlineMatch` of 99% or more.
+- **Not redundant:** anything else, however similar the subject. A different pose, view, or drawing of the same species is welcome.
+- **Look closely** at anything from 95% to 99%. It may be an edited copy, or a different picture of a similar pose. Simple shapes, such as a straight snake or a worm, can score this high without being copies. Describe the differences and let the reviewer judge.
+- Name the image that it matches, and give the percentage. In tests on about 100 published images, copies scored at least 99.4%, and different images at most 96.1%.
+- A low score does not rule out a copy that was cropped or had parts added or moved. Look at the picture as well.
+- If a contributor sends an improved version of their own image, point that out. Replacing the file of the existing image may be better than adding another.
+
+## Does it show the organism accurately?
+
+Judge what an outline can show: proportions, posture, number and position of limbs, fins, horns, or leaves, and the features that set the taxon apart from its relatives.
+
+- Look up diagnostic features in reliable sources. Do not rely on memory, or on a common name.
+- For extinct taxa, differing reconstructions are normal. Object only to what contradicts known material or well-supported relatives, such as a wrong number of digits or a pose that the joints do not allow.
+- If it shows a _different_ taxon well, recommend changing its identification, not rejecting it. Say which taxon and why.
+- If the outline cannot confirm the species but fits it, that is acceptable. Say so.
+
+## Report
+
+```
+Submission: <hash>
+Warnings: <signs of AI generation, licensing problems, or anything else to see first, or "none">
+Depicts: <what you saw, before considering the name>
+Findings: <the evidence on each question above, with "unclear" where it is>
+Recommendation: approve | reject | needs your judgment, and why
+Confidence: <high, medium, or low, and what would change it>
+Specific node: <name, UUID>, or the external identifier to import, or the new name and its parent
+General node: <name, UUID>, with the runner-up and why, or "none" and why
+Other suggestions: <names, links, or parents to correct>
+Sources: <links>
+```
+
+If you recommend rejection, also draft an email for the reviewer to edit. Thank the contributor, give the reason in a sentence or two, say what would make it acceptable, and invite them to resubmit if that is possible. Do not speculate about motives, accuse them of using AI, or mention other contributors. The reviewer decides whether it is sent.
