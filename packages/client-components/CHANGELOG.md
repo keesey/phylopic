@@ -19,6 +19,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+## [1.0.4] - 2026-12-31
+
+### Security
+
+- Upgraded `axios` to `1.22.0`; the peer dependency is now `^1.22.0`.
+
 ## [1.0.3] - 2026-11-28
 
 ### Security

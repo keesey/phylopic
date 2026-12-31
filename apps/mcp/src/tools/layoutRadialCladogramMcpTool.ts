@@ -11,7 +11,6 @@ import { toolFromError, toolSuccess } from "./toolResult.js"
 const READ_ONLY = { readOnlyHint: true } as const
 
 export const registerLayoutRadialCladogramTool = (server: McpServer) => {
-    // @ts-expect-error TS2589 — tool inputSchema + layout geometry exceeds TypeScript inference depth
     server.registerTool(
         "layout_radial_cladogram",
         {

@@ -23,6 +23,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+## [1.19.1] - 2026-12-31
+
+### Security
+
+- Upgraded `axios` to `1.22.0`.
+- Upgraded `probe-image-size` to `7.5.0`.
+- Upgraded `dompurify` to `3.5.3` (via `@phylopic/utils`).
+
 ## [1.19.0] - 2026-11-19
 
 ### Changed

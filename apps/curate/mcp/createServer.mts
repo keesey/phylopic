@@ -92,13 +92,13 @@ export const createServer = (api: CurationAPI, index = new SilhouetteIndex(api))
         name: string,
         description: string,
         inputSchema: Shape,
-        run: (args: z.objectOutputType<Shape, z.ZodTypeAny>) => Promise<CallToolResult["content"]>,
+        run: (args: z.output<z.ZodObject<Shape>>) => Promise<CallToolResult["content"]>,
         openWorldHint = false,
     ) =>
         registerTool(
             name,
             { annotations: { openWorldHint, readOnlyHint: true }, description, inputSchema },
-            async (args: z.objectOutputType<Shape, z.ZodTypeAny>) => {
+            async (args: z.output<z.ZodObject<Shape>>) => {
                 try {
                     return { content: await run(args) }
                 } catch (e) {

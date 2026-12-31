@@ -10,14 +10,14 @@
         "@phylopic/utils": "*",
         "@phylopic/utils-aws": "*",
         "@phylopic/s3-entities": "*",
-        "axios": "^1.20.0",
+        "axios": "^1.22.0",
         "axios-retry": "^4.5.0",
         "bottleneck": "^2.19.5",
         "concurrently": "^8.2.2",
         "dotenv": "^16.4.5",
         "parse-nomen": "^2.1.3",
         "pg": "^8.22.0",
-        "probe-image-size": "^7.4.0",
+        "probe-image-size": "^7.5.0",
         "simple-digraph": "^1.1.1",
         "ts-node": "^10.9.2"
     },
@@ -60,5 +60,5 @@
         "verify:entities": "AWS_PROFILE=phylopic-publish node --loader ts-node/esm ./src/verifyEntitiesS3.ts"
     },
     "type": "module",
-    "version": "1.19.0"
+    "version": "1.19.1"
 }
