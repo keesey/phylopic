@@ -19,6 +19,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+## [2.6.1] - 2026-11-28
+
+### Fixed
+
+- Linting error in "Let's go" button.
+
+## [2.6.0] - 2026-11-28
+
+### Changed
+
+- Magic links are no longer consumed by email link scanners that open links before the recipient does. The authorization page now asks the user to click "Let's go." before redeeming the link, and `/api/authorize/{email}/{jti}` redeems tokens via `POST` instead of `GET`.
+
+### Security
+
+- Next.js security patch.
+
 ## [2.5.3] - 2026-11-02
 
 ### Security

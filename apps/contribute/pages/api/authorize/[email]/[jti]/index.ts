@@ -11,9 +11,10 @@ const index: NextApiHandler<JWT> = async (req, res) => {
     const now = new Date()
     try {
         if (req.method === "OPTIONS") {
-            res.setHeader("allow", "GET, HEAD, OPTIONS")
+            res.setHeader("allow", "OPTIONS, POST")
             res.status(204)
-        } else if (req.method !== "GET" && req.method !== "HEAD") {
+        } else if (req.method !== "POST") {
+            res.setHeader("allow", "OPTIONS, POST")
             throw 405
         } else {
             const email = req.query.email as EmailAddress

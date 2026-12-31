@@ -3,7 +3,7 @@ import axios from "axios"
 import { decode } from "jsonwebtoken"
 
 const fetchJWT = async (key: string): Promise<JWT> => {
-    const response = await axios.get<JWT>(key, {
+    const response = await axios.post<JWT>(key, undefined, {
         responseType: "text",
     })
     if (typeof response.data !== "string") {
