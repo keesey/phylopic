@@ -58,6 +58,7 @@ If `.env.local` has a token, start sample data with the same one: `CURATE_API_TO
 | `list_submissions`, `get_submission`                    | The review queue, and a submission with its contributor, node, and lineage                                                   |
 | `view_silhouette`                                       | A picture of a submission or image                                                                                           |
 | `compare_silhouettes`                                   | A picture of a submission or image beside existing images of the same or related taxa, with how closely each outline matches |
+| `find_similar_silhouettes`                              | The images, of any taxon, whose outlines most closely match a submission or image                                            |
 | `search_nodes`, `resolve_identifiers`                   | Nodes by name or external identifier                                                                                         |
 | `search_external_taxa`, `get_external_lineage`          | Taxa in GBIF, NCBI, the Open Tree of Life, and the Paleobiology Database, with the nodes linked to them                      |
 | `get_node`, `list_node_children`, `list_node_externals` | A node with its lineage, children, and external links                                                                        |
@@ -71,6 +72,16 @@ If `.env.local` has a token, start sample data with the same one: `CURATE_API_TO
 Agents are told to read the guide before each kind of task. It covers [submissions](./mcp/guide/submissions.md), [choosing nodes](./mcp/guide/nodes.md), [taxonomic revisions](./mcp/guide/taxonomy.md), and [maintenance](./mcp/guide/maintenance.md). To change how agents make decisions, edit those files; no restart is needed.
 
 Viewing BMP files requires [ImageMagick](https://imagemagick.org), which [`publish`](../publish) also needs.
+
+### Finding copies
+
+`find_similar_silhouettes` searches a list of short descriptions of every image's outline, in `.silhouette-index`, and then compares the closest ones exactly. Build the list once, with the API running:
+
+```sh
+yarn index-silhouettes
+```
+
+This takes several minutes, and may be stopped and resumed. After that, each search adds new images, and those whose files were replaced through this API. To start over, such as after replacing files by other means, delete the directory and build the list again.
 
 ## Authentication
 
@@ -86,6 +97,7 @@ Lists return `{ items, next }`. To get the next page, send `next` as `page`. Sin
 | `submissions`                                                         | Submissions, optionally with a `status` of `submitted` or `incomplete`                         |
 | `submissions/{hash}`, `submissions/{hash}/file`                       | A submission, and its image file                                                               |
 | `images`, `images/{uuid}`, `images/{uuid}/file`                       | Images, and their source files                                                                 |
+| `images/uuids`                                                        | The UUIDs of all images, in one list                                                           |
 | `nodes`, `nodes/{uuid}`                                               | Nodes                                                                                          |
 | `nodes/search?text=`                                                  | Nodes with matching names                                                                      |
 | `nodes/resolve?identifier=`                                           | Nodes linked to external identifiers (may be repeated)                                         |

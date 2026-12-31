@@ -1,5 +1,8 @@
 # Operation log
 .curation-log
 
+# Descriptions of existing images, for finding similar ones
+.silhouette-index
+
 # Documentation of the configuration, without values
 !.env.example

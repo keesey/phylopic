@@ -8,7 +8,7 @@ The reviewer may disagree with you. Make that easy: keep what you observed apart
 
 1. `get_submission`: note the contributor, attribution, license, `identifier`, and `newTaxonName`. If there is a `newTaxonName`, then `identifier`, `node`, and `lineage` are those of its _parent_.
 2. `view_silhouette`: write down what you see _before_ considering the name. Then compare that with the name.
-3. `compare_silhouettes`: look for duplicates, and for traits that relatives share.
+3. `find_similar_silhouettes`: look for copies among all images. `compare_silhouettes`: look for duplicates among relatives, and for traits that they share.
 4. Gather evidence on each question below. Answer all of them, even if one already seems to rule the submission out, since the reviewer may not agree with you about it.
 5. Suggest nodes. Read the `nodes` guide. The specific node is normally the taxon that the contributor identified. Check whether that identification is too general. The reviewer has the final say on the specific node, the general node, and everything else recorded about the image.
 6. Report, in the format at the end.
@@ -56,7 +56,12 @@ Put any such sign at the top of your report. If it is unclear whether AI generat
 
 ## Is it redundant?
 
-Use `compare_silhouettes`, which measures how closely each outline matches. It shows only the closest relatives: if `notShown` is not 0, get the rest from `list_node_images` and compare those too. Do not call a submission original until you have checked every image of the same species.
+Use both of these. Each measures how closely outlines match.
+
+- `find_similar_silhouettes` searches every image for the closest outlines, whatever the taxon. This finds copies filed under another taxon. If `notSearched` is not 0, the search was incomplete, so say so. A match may be unlisted (`unlisted`): look for the reason with `list_operations`.
+- `compare_silhouettes` compares it with its relatives. It shows only the closest relatives: if `notShown` is not 0, get the rest from `list_node_images` and compare those too. Do not call a submission original until you have checked every image of the same species.
+
+Then judge what you found:
 
 - **Redundant:** both its outline _and_ its interior match those of an existing image almost perfectly, apart from simple transformations such as mirroring, rotation, moving, or resizing. The overall color does not matter. Expect an `outlineMatch.percent` of 99 or more, and an `outlineMatch.interiorDifference` near 0.
 - **Not redundant:** the same outline with a different interior, such as a solid version and a patterned version of the same bird. This is so even if the outlines match by 100%.

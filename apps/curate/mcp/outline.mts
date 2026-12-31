@@ -255,3 +255,46 @@ export const matchOutlines = (a: Outline, b: Outline): OutlineMatch => {
     const interiorDifference = Math.round(Math.abs(getOpenShare(a) - getOpenShare(b)) * 10_000) / 100
     return { ...(open.percent > filled.percent ? open : filled), interiorDifference }
 }
+
+/** Two lists of numbers, for the filled and open versions of an outline. */
+export type OutlineDescription = readonly [readonly number[], readonly number[]]
+
+const DESCRIPTION_RINGS = 14
+const DESCRIPTION_STEPS = 96
+const DESCRIPTION_TERMS = 6
+
+/** The magnitudes of angular Fourier terms in rings around the center, which rotating and mirroring do not change. */
+const describeShape = ({ height, pixels, radius, scale, width, x, y }: Shape) => {
+    const description: number[] = []
+    const round = (value: number) => Math.round(value * 1e4) / 1e4
+    for (let ring = 0; ring < DESCRIPTION_RINGS; ++ring) {
+        const real = new Array<number>(DESCRIPTION_TERMS).fill(0)
+        const imaginary = new Array<number>(DESCRIPTION_TERMS).fill(0)
+        for (let circle = 0; circle < 3; ++circle) {
+            const r = ((ring + (circle + 0.5) / 3) / DESCRIPTION_RINGS) * radius * scale
+            for (let step = 0; step < DESCRIPTION_STEPS; ++step) {
+                const angle = (step / DESCRIPTION_STEPS) * 2 * Math.PI
+                const px = Math.round(x + r * Math.cos(angle))
+                const py = Math.round(y + r * Math.sin(angle))
+                if (px >= 0 && px < width && py >= 0 && py < height && pixels[py * width + px] === 2) {
+                    for (let term = 0; term < DESCRIPTION_TERMS; ++term) {
+                        real[term] += Math.cos(term * angle)
+                        imaginary[term] += Math.sin(term * angle)
+                    }
+                }
+            }
+        }
+        description.push(...real.map((value, i) => round(Math.hypot(value, imaginary[i]) / (3 * DESCRIPTION_STEPS))))
+    }
+    return [...description, round(radius)]
+}
+
+/** Describes an outline briefly, regardless of position, size, rotation, and mirroring, for searching many at once. */
+export const describeOutline = ({ filled, open }: Outline): OutlineDescription => [
+    describeShape(filled),
+    describeShape(open),
+]
+
+/** Smaller for outlines that are more alike. Only a rough guide: use `matchOutlines` on the closest ones. */
+export const getDescriptionDistance = (a: OutlineDescription, b: OutlineDescription) =>
+    Math.min(...[0, 1].map(i => Math.hypot(...a[i].map((value, j) => value - b[i][j]))))

@@ -5,8 +5,10 @@ import { readFile } from "node:fs/promises"
 import { z } from "zod"
 import { APIError, type CurationAPI, path } from "./CurationAPI.mts"
 import { INSTRUCTIONS } from "./instructions.mts"
-import { matchOutlines, trace } from "./outline.mts"
+import { mapConcurrently } from "./mapConcurrently.mts"
+import { describeOutline, matchOutlines, trace } from "./outline.mts"
 import { arrange, render, type Rendering } from "./render.mts"
+import { SilhouetteIndex } from "./SilhouetteIndex.mts"
 
 type List<T> = Readonly<{ items: readonly T[]; next?: number | string }>
 type NodeRecord = Node & Readonly<{ uuid: string }>
@@ -29,6 +31,8 @@ type Illustration = Readonly<{
 
 const GUIDES = ["submissions", "nodes", "taxonomy", "maintenance"] as const
 const MAX_TILES = 12
+/** How many images to compare exactly in a search. Known copies ranked within the first 20 by description. */
+const SHORTLIST = 24
 const NODE_PREFIX = "phylopic.org/nodes/"
 
 const hash = z.string().regex(/^[0-9a-f]{64}$/i)
@@ -74,15 +78,7 @@ const orNull = async <T,>(promise: Promise<T>) => {
     }
 }
 
-const mapInBatches = async <T, U>(items: readonly T[], size: number, map: (item: T) => Promise<U>) => {
-    const results: U[] = []
-    for (let i = 0; i < items.length; i += size) {
-        results.push(...(await Promise.all(items.slice(i, i + size).map(map))))
-    }
-    return results
-}
-
-export const createServer = (api: CurationAPI) => {
+export const createServer = (api: CurationAPI, index = new SilhouetteIndex(api)) => {
     const server = new McpServer({ name: "phylopic-curate", version: "0.1.0" }, { instructions: INSTRUCTIONS })
 
     // The SDK's own types are too deep for TypeScript to infer through a wrapper.
@@ -426,6 +422,58 @@ export const createServer = (api: CurationAPI) => {
         }
     }
 
+    /** Shows a silhouette and others in one numbered picture, with how closely each matches the first. */
+    const showComparisons = async (
+        subject: Target,
+        others: readonly (Target & Readonly<Record<string, unknown>>)[],
+        details: Readonly<Record<string, unknown>>,
+    ) => {
+        const items = [subject, ...others]
+        if (items.length === 1) {
+            const rendering = await draw(subject, 768)
+            return [
+                text({ items: [{ number: 1, ...subject, ...describeRendering(rendering) }], ...details }),
+                picture(rendering.png),
+            ]
+        }
+        const tileSize = items.length <= 4 ? 480 : 320
+        // One unreadable file should not hide the rest.
+        const results = await mapConcurrently(items, 4, async item => {
+            try {
+                const file = await api.file(getFileRoute(item))
+                return { outline: await trace(file), rendering: await render(file, tileSize) }
+            } catch (e) {
+                if (e instanceof APIError && ![404, 422].includes(e.status)) {
+                    throw e
+                }
+                return { error: getMessage(e), outline: null, rendering: null }
+            }
+        })
+        const subjectOutline = results[0].outline
+        return [
+            text({
+                items: items.map((item, index) => {
+                    const { error, outline, rendering } = results[index]
+                    return {
+                        number: index + 1,
+                        ...item,
+                        ...(index && outline && subjectOutline
+                            ? { outlineMatch: matchOutlines(subjectOutline, outline) }
+                            : null),
+                        ...(rendering ? describeRendering(rendering) : { error }),
+                    }
+                }),
+                ...details,
+            }),
+            picture(
+                await arrange(
+                    results.map(({ rendering }) => rendering),
+                    tileSize,
+                ),
+            ),
+        ]
+    }
+
     register(
         "compare_silhouettes",
         `Shows a submission or image (number 1) beside others in one numbered picture, all at the same size, and measures how closely the outline of each matches it. outlineMatch.percent ignores position, size, rotation, mirroring, color, and slight differences at the edges. Copies score 99 or more. outlineMatch.interiorDifference tells how much the markings inside differ: images with different patterns are not duplicates, even if their outlines match. By default, the others are existing images of the same taxon, then of its descendants, then of its closest illustrated supertaxon. If the taxon has no node yet, its closest supertaxon that has one is used instead. To see more, list them with list_node_images and pass their UUIDs, up to ${MAX_TILES - 1} at a time.`,
@@ -442,53 +490,72 @@ export const createServer = (api: CurationAPI) => {
             const comparisons = others
                 ? { found: others.map(uuid => ({ type: "image" as const, uuid })), total: others.length }
                 : await findComparisons(subject, MAX_TILES - 1)
-            const items = [subject, ...comparisons.found]
-            if (items.length === 1) {
-                const rendering = await draw(subject, 768)
-                return [
-                    text({
-                        items: [{ number: 1, ...subject, ...describeRendering(rendering) }],
-                        note: "There are no existing images to compare with, or neither the taxon nor any supertaxon of it could be found in the source data.",
-                    }),
-                    picture(rendering.png),
-                ]
-            }
-            const tileSize = items.length <= 4 ? 480 : 320
-            // One unreadable file should not hide the rest.
-            const results = await mapInBatches(items, 4, async item => {
-                try {
-                    const file = await api.file(getFileRoute(item))
-                    return { outline: await trace(file), rendering: await render(file, tileSize) }
-                } catch (e) {
-                    if (e instanceof APIError && e.status !== 404) {
-                        throw e
-                    }
-                    return { error: getMessage(e), outline: null, rendering: null }
-                }
+            return await showComparisons(subject, comparisons.found, {
+                notShown: Math.max(0, comparisons.total - comparisons.found.length),
+                ...(comparisons.found.length
+                    ? null
+                    : {
+                          note: "There are no existing images to compare with, or neither the taxon nor any supertaxon of it could be found in the source data.",
+                      }),
             })
-            const subjectOutline = results[0].outline
-            return [
-                text({
-                    items: items.map((item, index) => {
-                        const { error, outline, rendering } = results[index]
-                        return {
-                            number: index + 1,
-                            ...item,
-                            ...(index && outline && subjectOutline
-                                ? { outlineMatch: matchOutlines(subjectOutline, outline) }
-                                : null),
-                            ...(rendering ? describeRendering(rendering) : { error }),
-                        }
-                    }),
-                    notShown: Math.max(0, comparisons.total - comparisons.found.length),
+        },
+    )
+
+    register(
+        "find_similar_silhouettes",
+        "Searches all existing images, of any taxon, for those whose outlines most closely match a submission or image, to find copies. Shows them with it in one numbered picture, closest first, with the same measurements as compare_silhouettes. Includes unlisted images. If `notSearched` is not 0, some images have not been indexed yet, so copies may be missed. `unreadable` counts images whose files are missing, blank, or damaged.",
+        {
+            count: z
+                .number()
+                .int()
+                .min(1)
+                .max(MAX_TILES - 1)
+                .default(5)
+                .describe("How many of the closest matches to show."),
+            subject: target,
+        },
+        async ({ count, subject }) => {
+            const outline = await trace(await api.file(getFileRoute(subject)))
+            if (!outline) {
+                throw new Error("The image appears to be blank, so there is no outline to search for.")
+            }
+            const notSearched = await index.update(15_000)
+            const { considered, unreadable, uuids } = await index.search(
+                describeOutline(outline),
+                SHORTLIST,
+                subject.type === "image" ? subject.uuid : undefined,
+            )
+            const matches = await mapConcurrently(uuids, 8, async uuid => {
+                const other = await orNull(api.file(path("images", uuid, "file")).then(trace))
+                return { uuid, percent: other ? matchOutlines(outline, other).percent : 0 }
+            })
+            const closest = matches.sort((a, b) => b.percent - a.percent).slice(0, count)
+            const others = await Promise.all(
+                closest.map(async ({ uuid }) => {
+                    const { data } = await api.json<Single<ImageRecord>>(path("images", uuid))
+                    const { attribution, created, license, specific, unlisted } = data
+                    const node = await orNull(getNode(specific))
+                    return {
+                        type: "image" as const,
+                        uuid,
+                        attribution,
+                        created,
+                        license,
+                        specific: node && summarizeNode(node).names[0],
+                        unlisted,
+                    }
                 }),
-                picture(
-                    await arrange(
-                        results.map(({ rendering }) => rendering),
-                        tileSize,
-                    ),
-                ),
-            ]
+            )
+            return await showComparisons(subject, others, {
+                notSearched,
+                searched: considered,
+                unreadable,
+                ...(notSearched
+                    ? {
+                          note: "Some images are not in the index yet. Ask the curator to run `yarn index-silhouettes` in apps/curate, then search again.",
+                      }
+                    : null),
+            })
         },
     )
 

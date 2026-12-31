@@ -3,13 +3,16 @@ import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js"
 import { readdirSync } from "node:fs"
 import { createServer as createHTTPServer, type Server } from "node:http"
-import { mkdir, writeFile } from "node:fs/promises"
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises"
 import type { AddressInfo } from "node:net"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import sharp from "sharp"
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import { createServer } from "../mcp/createServer.mts"
 import { CurationAPI } from "../mcp/CurationAPI.mts"
+import { SilhouetteIndex } from "../mcp/SilhouetteIndex.mts"
 import { ANIMALIA, call, CC0, CHORDATA, CONTRIBUTOR, HASH, IMAGE, METAZOA, ROOT, UPLOAD, useAPI } from "./setup"
 
 const OTHER_IMAGE = "77777777-7777-4777-8777-777777777777"
@@ -32,6 +35,7 @@ describe("MCP server", () => {
     const methods = new Set<string>()
     let http: Server
     let client: Client
+    let indexDir: string
 
     beforeAll(async () => {
         http = createHTTPServer(async (req, res) => {
@@ -55,13 +59,17 @@ describe("MCP server", () => {
             res.end(Buffer.isBuffer(body) ? body : JSON.stringify(body))
         })
         await new Promise<void>(resolve => http.listen(0, "127.0.0.1", resolve))
+        indexDir = await mkdtemp(join(tmpdir(), "phylopic-silhouettes-"))
         client = await connect("test")
     })
+
+    beforeEach(() => rm(indexDir, { force: true, recursive: true }))
 
     const connect = async (token: string) => {
         const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
         const { port } = http.address() as AddressInfo
-        await createServer(new CurationAPI(`http://127.0.0.1:${port}`, token)).connect(serverTransport)
+        const curationAPI = new CurationAPI(`http://127.0.0.1:${port}`, token)
+        await createServer(curationAPI, new SilhouetteIndex(curationAPI, indexDir)).connect(serverTransport)
         const connected = new Client({ name: "test", version: "0" })
         await connected.connect(clientTransport)
         return connected
@@ -69,6 +77,7 @@ describe("MCP server", () => {
 
     afterAll(async () => {
         await client?.close()
+        await rm(indexDir, { force: true, recursive: true })
         await new Promise(resolve => http.close(resolve))
     })
 
@@ -268,6 +277,72 @@ describe("MCP server", () => {
         const { data, png } = await use("compare_silhouettes", { subject })
         expect(data.items[1]).toMatchObject({ error: expect.any(String), uuid: OTHER_IMAGE })
         expect(png).toBeDefined()
+    })
+
+    it("finds similar images of any taxon, even if turned, mirrored, resized, or unlisted", async () => {
+        const shape = (transform: string) =>
+            svg(`<path d="M0 0 60 0 60 10 20 10 20 45 0 45z" transform="${transform}"/>`)
+        const subject = { hash: HASH, type: "submission" }
+        setSubmission({ body: shape("translate(20 20)"), tags: { identifier: "gbif.org/species/2" } })
+        setImageFile(IMAGE, svg('<circle cx="50" cy="50" r="40"/>'))
+        await addImage(METAZOA)
+        await api.admin.query("UPDATE image SET unlisted = B'1' WHERE uuid = $1", [OTHER_IMAGE])
+        setImageFile(OTHER_IMAGE, shape("translate(120 40) rotate(30) scale(-0.8 0.8)"))
+        // Each connection has its own memory, but they share the index on disk.
+        const first = await connect("test")
+        const search = async (connection: Client, args: object = { subject }) => {
+            const { content, isError } = (await connection.callTool({
+                arguments: { ...args },
+                name: "find_similar_silhouettes",
+            })) as { content: { text: string }[]; isError?: boolean }
+            return isError ? content[0].text : JSON.parse(content[0].text)
+        }
+        const data = await search(first)
+        expect(data).toMatchObject({
+            items: [
+                { hash: HASH, number: 1 },
+                { number: 2, outlineMatch: { mirrored: true }, specific: "Metazoa", unlisted: true, uuid: OTHER_IMAGE },
+                { number: 3, uuid: IMAGE },
+            ],
+            notSearched: 0,
+            searched: 2,
+            unreadable: 0,
+        })
+        expect(data.items[1].outlineMatch.percent).toBeGreaterThanOrEqual(98)
+        expect(data.items[2].outlineMatch.percent).toBeLessThan(90)
+        // An image is not similar to itself.
+        const own = await search(first, { count: 1, subject: { type: "image", uuid: OTHER_IMAGE } })
+        expect(own).toMatchObject({ items: [{ uuid: OTHER_IMAGE }, { uuid: IMAGE }], searched: 1 })
+        await first.close()
+
+        // Nothing is read again until a file is replaced.
+        const readIndex = async () => {
+            const [file] = await readdir(indexDir)
+            expect(file).toMatch(/^local-/)
+            return (await readFile(join(indexDir, file), "utf8")).trim().split("\n")
+        }
+        expect(await readIndex()).toHaveLength(2)
+        const { fingerprint } = (await call("images/[uuid]/index", { query: { uuid: IMAGE } })).body
+        const replacement = await call("images/[uuid]/file", {
+            body: { data: shape("").toString("base64"), fingerprint, reason: "Test.", type: "image/svg+xml" },
+            method: "PUT",
+            query: { uuid: IMAGE },
+        })
+        expect(replacement.status).toBe(200)
+        const second = await connect("test")
+        const updated = await search(second)
+        expect(updated.items[2].outlineMatch.percent).toBeGreaterThanOrEqual(98)
+        expect(await readIndex()).toHaveLength(3)
+        // A file that is not stored as an image is reported, and does not stop the search.
+        setImageFile(IMAGE, shape(""), "binary/octet-stream")
+        await rm(indexDir, { force: true, recursive: true })
+        const third = await connect("test")
+        expect(await search(third)).toMatchObject({ notSearched: 0, searched: 1, unreadable: 1 })
+        await third.close()
+        expect((await call("images/[uuid]/file", { query: { uuid: IMAGE } })).status).toBe(422)
+        setSubmission({ body: svg("") })
+        expect(await search(second)).toMatch(/blank/)
+        await second.close()
     })
 
     it("reports errors as messages", async () => {

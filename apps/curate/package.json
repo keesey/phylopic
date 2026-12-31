@@ -43,6 +43,7 @@
         "clean": "rm -rf .next && rm -rf .swc && rm -rf .turbo && rm -rf node_modules",
         "dev": "TZ=UTC next dev -p 3005 -H 127.0.0.1",
         "dev:local": "node scripts/devLocal.mts",
+        "index-silhouettes": "node mcp/indexSilhouettes.mts",
         "lint": "TIMING=1 eslint --fix ./**/*.[jt]s",
         "mcp": "node mcp/stdio.mts",
         "test": "vitest --watch=false",
