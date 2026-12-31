@@ -4,6 +4,8 @@
 
 An unlisted image does not appear in lists, but its page and any links to it keep working. Propose this for an image that should no longer be offered but may be in use, such as one that is badly inaccurate or superseded.
 
+**Check whether it is sponsored first** (`sponsor` in `get_image`). In general, do not propose unlisting a sponsored image, even if there is a better one, and never without a replacement for the sponsor. If there seems to be a strong reason to, tell the curator who the sponsor is and let them decide. The same goes for deleting.
+
 Deleting removes an image from the site, which breaks links and citations. Propose it only for something that should never have been published, such as one without permission. If anyone has asked for removal, or there is a legal question, tell the curator at once and do not recommend an answer. An AI-generated image should never have been accepted: report any evidence of one.
 
 ## Reassigning an image
