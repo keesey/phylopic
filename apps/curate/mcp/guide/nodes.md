@@ -31,7 +31,7 @@ Use these steps to find the node for an external taxon, to check that a new name
     - Search with every name you know of. A name may be missing from a database that has its synonym.
     - Databases in `unavailable` were not searched. That is not the same as having no match. Try again later, or say so.
     - Compare `group` before trusting a match. Animals, plants, and bacteria may share a genus name: _Aotus_ is both a monkey and a legume.
-    - `accepted` means that the database prefers another name. If databases disagree, read the `taxonomy` guide. Import the accepted taxon, not the synonym, unless the name is a subspecies (trinomial) and the accepted name is its species (binomial). Some databases treat those as synonyms, but PhyloPic never does:
+    - `accepted` means that the database prefers another name. If databases disagree, read the `taxonomy` guide. Import the accepted taxon, not the synonym, unless the name is a subspecies (trinomial) and the accepted name is its species (binomial). Some databases treat those as synonyms, but PhyloPic does so only if the species has no other subspecies (see _Ranked taxa with the same content_ in the `taxonomy` guide). If it has others:
         - The subspecies has its own node, as a child of the species. The API refuses to import anything that the database calls a synonym, so propose creating the node directly.
         - Propose linking the subspecies' `identifier` to it only if that differs from the one in `accepted`. If they are the same, the identifier is for the species.
         - Importing from the Open Tree of Life adds the synonyms that it lists, but leaves trinomials out of the names of a species. Nodes imported in the past may still have them. If you find any, propose removing them.
@@ -46,7 +46,7 @@ Use these steps to find the node for an external taxon, to check that a new name
 
 The first name is canonical. The others are synonyms and common names.
 
-- Add common names that are in established use, as listed in `commonNames` or in reliable sources. Capitalize only proper names: `African pygmy mouse`. Use the plural for a group: `pygmy marmosets`. Names in any language are welcome.
+- Add common names that are in established use, as listed in `commonNames` or in reliable sources. Wikipedia is an excellent one: common names are usually in bold in the opening section of an article. Capitalize only proper names: `African pygmy mouse`. Use the plural for a group: `pygmy marmosets`. Names in any language are welcome.
 - Do not add translations, descriptions, or names that you made up.
 - Give authorship if known, without a comma before the year: `Hyaenidae Gray 1821`, `Amphimachairodus palanderi (Zdansky 1924)`.
 
@@ -68,6 +68,8 @@ To choose, go up the lineage from the specific node. At each step, ask whether t
 
 - Look for features visible in the outline that evolved within the taxon. If the image shows them, that taxon is too broad. If it lacks features that the ancestor is thought to have had, that taxon is also too broad.
 - Base the ancestor's appearance on evidence: early fossil members, close outgroups, and published ancestral state reconstructions. Cite what you used. A living species is not an ancestor, but it may have kept a similar form.
+- **Always consult sources outside PhyloPic.** Its data shows which taxa have images, not which forms are derived. Look up the specific node and the taxa above it, starting with Wikipedia, and look for anything that sets the organism apart from its relatives, such as unusual size, habitat, or way of life. For example, _Alicella gigantea_ has the outline of an amphipod, but it is a derived "supergiant", so it should have no general node.
+- This takes judgment. Give the curator two or three candidates, including "none" if it is plausible, with the evidence for and against each. Say which you favor.
 - If the ancestor's appearance is unknown or disputed, say so, and suggest the broadest taxon for which there is good evidence.
 
 `get_node_illustration` gives the facts about existing images.
@@ -78,9 +80,9 @@ To choose, go up the lineage from the specific node. At each step, ask whether t
 
 - **Go broader** if the image also closely resembles the inferred ancestor of a larger taxon.
 - **Go narrower** if it shows features that evolved after that taxon's ancestor.
-- **Use none** if it does not closely resemble the ancestor of any taxon above the specific node. Most breeds of dog are like this: they are highly derived and easily distinguished from their immediate ancestors.
+- **Use none** if it does not closely resemble the ancestor of any taxon above the specific node. Do not choose a small supertaxon only to avoid leaving it empty. Most breeds of dog are like this: they are highly derived and easily distinguished from their immediate ancestors.
 
-In a comparison with 60 recent images, 51 had a general node. The closest illustrated supertaxon was the choice made for 20 of those, and within one step of it for 39. When they differed, the choice was broader 22 times and narrower 9 times. These counts describe past choices and are not a reason to go broader or narrower. Treat the closest illustrated supertaxon as a starting point only, and always give a runner-up for the curator to consider.
+In a comparison with 60 recent images, 51 had a general node. The closest illustrated supertaxon was the choice made for 20 of those, and within one step of it for 39. When they differed, the choice was broader 22 times and narrower 9 times. These counts describe past choices and are not a reason to go broader or narrower. Treat the closest illustrated supertaxon as a starting point only.
 
 Silhouettes are judged by outline. Relatives that differ only in color are alike here.
 

@@ -52,7 +52,7 @@ If a fossil falls outside a crown clade, it may belong in the total clade instea
 Ranks are not stored as such and do not determine placement. Do not add a node only to fill a rank, and do not remove one only because it has no rank.
 
 - **Variants** (breeds, cultivars, color forms): a child of the species or subspecies, named by its common name, in the plural for breeds: `Tibetan terriers`.
-- **Subspecies:** a child of its species. Create one only if the image is identified to it and it is currently recognized. The one with the same name as the species, such as `Canis familiaris familiaris`, is a separate node. **A subspecies is never a synonym of its species.** Some databases list trinomials as synonyms of binomials, but PhyloPic never does. Do not add a trinomial to the names of a species' node, or link a subspecies' identifier to it.
+- **Subspecies:** a child of its species. Create one only if the image is identified to it and it is currently recognized. The one with the same name as the species, such as `Canis familiaris familiaris`, is a separate node. **A subspecies is not a synonym of its species, unless it is the only one.** Some databases list trinomials as synonyms of binomials even if there are several subspecies, but PhyloPic does not. In that case, do not add a trinomial to the names of a species' node, or link a subspecies' identifier to it. For an only subspecies, see _Ranked taxa with the same content_, below.
 - **Species:** follow the current specialist checklist for the group.
 - **Hybrids:** a node has one parent, so place a hybrid under the smallest clade that contains both parent species. Some existing ones are under the parent species that was considered primary. Suggest moving one if you come across it.
 - **Species groups and complexes:** acceptable if named in the literature. Prefer clades to groups based only on similarity.
@@ -88,12 +88,31 @@ Cite the publication itself, with a DOI if there is one. A database or encyclope
 
 ## Synonymizing (merging)
 
-Merge two nodes only if they are the same taxon under different names.
+Merge two nodes only if they are the same taxon under different names, or ranked taxa with exactly the same content, as described below.
 
 1. Confirm it with a source. Databases treat many names as synonyms for convenience.
 2. Compare their parents, children, links, and images.
 3. Choose which to keep. It should be the one with the currently accepted name (a panclade name for a total clade, or otherwise the PhyloCode's, if it has one) and the better placement. The other's names, children, links, and images move to it, and its UUID continues to lead there.
-4. Do not merge taxa of different kinds, such as a genus and its only species, or a species and its subspecies, even if a database calls one a synonym of the other. Those are separate nodes, even if they have the same content at present.
+4. Do not merge a subspecies into its species if the species has any other subspecies, even if a database calls it a synonym.
+
+### Ranked taxa with the same content
+
+If two ranked taxa have exactly the same content, it is customary to synonymize them and prefer the name of the lower rank. For example, a monotypic genus is sunk into the same node as its type species.
+
+**The one exception is a species and its subspecies: prefer the name of the species.** A subspecies may be merged into its species if, and only if, it is the only one. Its epithet is then always the same as that of the species, as in `Opisthocomus hoazin hoazin`. If the epithets differ, there is at least one other subspecies, so do not merge them.
+
+- Count every named species, including extinct ones. A genus with one living species is not monotypic if it also has fossil species. Having only one child in PhyloPic is not evidence either, since the others may not have been added yet. The same goes for subspecies: check a current source for any others, including extinct ones.
+- This may be reversed later. If another species is named in the genus, propose splitting the genus back out as the parent of both. Likewise, if another subspecies is recognized, propose splitting the first back out as a child of the species.
+
+Merging keeps the names of both nodes. Propose removing the higher-ranked name from the list, unless that would leave no other way to find it:
+
+- **Remove it** if it is part of a name that remains. If `Alpha` is merged into `Alpha beta`, any search for "Alpha" still finds `Alpha beta`.
+- **Remove it** if the node has at least one external link with that name. If `Alphidae` is also merged in, check for a link named "Alphidae" with `list_node_externals`.
+- **Otherwise, keep it** provisionally, until there is such a link.
+
+The trinomial of an only subspecies can always be removed, since it only repeats the epithet of the species: `Opisthocomus hoazin` is enough to find `Opisthocomus hoazin hoazin`.
+
+Keep the external links of both taxa in every case.
 
 ## Splitting
 

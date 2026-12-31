@@ -21,8 +21,9 @@ If the evidence does not settle a question, say "unclear" and what would settle 
 
 It should be one solid shape (or a few, for parts that are apart or for a group) that can be recognized by its outline.
 
-- **Fine:** internal gaps and thin lines that separate limbs, wings, or segments; any single color; a transparent or plain background.
-- **Not fine:** photographs, shading, gradients, or color patterns; outlines that are not filled; text, signatures, watermarks, frames, scale bars, or scenery.
+- **Fine:** internal gaps, thin lines, and markings; any single solid color other than gray; a transparent or plain background.
+- **Usually fine:** flat gray or partly transparent areas _within_ a silhouette, such as wings, eyes, or markings. Mention them.
+- **Not fine:** an image that is gray all over; photographs, gradual shading, or gradients; several colors; outlines that are not filled; text, signatures, watermarks, frames, scale bars, or scenery.
 - **Point out** flaws that could be fixed, such as a stray mark or a leftover background. The reviewer may want to fix it or ask for a new file.
 
 Check `notes` from the viewing tool: a white silhouette is not blank. The uploader requires raster files to be at least 512 pixels on one side and 65,536 square pixels in area. Report smaller ones.
@@ -58,6 +59,7 @@ Use `compare_silhouettes`, which measures how closely each outline matches. It s
 - **Redundant:** both its outline _and_ its interior match those of an existing image almost perfectly, apart from simple transformations such as mirroring, rotation, moving, or resizing. The overall color does not matter. Expect an `outlineMatch.percent` of 99 or more, and an `outlineMatch.interiorDifference` near 0.
 - **Not redundant:** the same outline with a different interior, such as a solid version and a patterned version of the same bird. This is so even if the outlines match by 100%.
 - **Not redundant:** a vector version (SVG) of an existing image whose original file is a raster (PNG), even if both match exactly. See _Vector versions_, below.
+- **One picture for two taxa:** if it is exactly the same as an existing image, but submitted for a different taxon, it is redundant. One image should represent both. Suggest changing the specific node of the existing image to the closest common ancestor of the two taxa, and find it by comparing their lineages with `get_node`. Check first that the outline really fits both, since one of them may be misidentified.
 - **Also not redundant:** anything else, however similar the subject. A different pose, view, or drawing of the same species is welcome.
 - **Look at the interiors** of every close match. `interiorDifference` only compares how much of each interior is open, as a percentage of the area. Above about 0.5, the interiors differ. Below that, a small difference may be real, such as an added eye, or may come from how the file was saved. Even at 0, the markings may be in different places, or may differ in shades of gray, which are not measured.
 - **Look closely** at anything from 95% to 99%. It may be an edited copy, or a different picture of a similar pose. Simple shapes, such as a straight snake or a worm, can score this high without being copies. Describe the differences and let the reviewer judge.
@@ -77,7 +79,7 @@ Compare the format of the original files: `file.type` in the results of `compare
 
 Judge what an outline can show: proportions, posture, number and position of limbs, fins, horns, or leaves, and the features that set the taxon apart from its relatives.
 
-- Look up diagnostic features in reliable sources. Do not rely on memory, or on a common name.
+- Look up diagnostic features in reliable sources. Wikipedia is an excellent place to start. Do not rely on memory, or on a common name.
 - For extinct taxa, differing reconstructions are normal. Object only to what contradicts known material or well-supported relatives, such as a wrong number of digits or a pose that the joints do not allow.
 - If it shows a _different_ taxon well, recommend changing its identification, not rejecting it. Say which taxon and why.
 - If the outline cannot confirm the species but fits it, that is acceptable. Say so.
@@ -93,7 +95,7 @@ Recommendation: approve | reject | needs your judgment, and why
 Confidence: <high, medium, or low, and what would change it>
 Identified as: <the contributor's identification, and whether it is too general>
 Specific node: <name, UUID>, or the external identifier to import, or the new name and its parent. If this differs from the contributor's identification, say why
-General node: <name, UUID>, with the runner-up and why, or "none" and why
+General node: <two or three candidates (name, UUID, or "none"), with the evidence for and against each, and which you favor>
 Other suggestions: <names, links, or parents to correct>
 Sources: <links>
 ```
