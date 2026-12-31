@@ -8,7 +8,7 @@ import {
     type Tag,
 } from "@aws-sdk/client-s3"
 import { convertS3BodyToBuffer } from "@phylopic/utils-aws"
-import { isLikelySVG, sanitizeSVG } from "@phylopic/utils/svg"
+import { isBlankedBySanitization, isLikelySVG, sanitizeSVG } from "@phylopic/utils/svg"
 import { createHash } from "node:crypto"
 import type { SVGBucketTarget } from "./targets.js"
 import { extractUploadHash, uploadKeyForHash } from "./targets.js"
@@ -78,6 +78,10 @@ export const sanitizeUploadS3Object = async (
     const sanitized = sanitizeSVG(body)
     if (sanitized.equals(body)) {
         return { kind: "unchanged" }
+    }
+    if (isBlankedBySanitization(body, sanitized)) {
+        console.warn(`${key}: not sanitized, because it would be left blank.`)
+        return { kind: "skipped" }
     }
     const newHash = hashBuffer(sanitized)
     const tagSet = taggingOutput.TagSet

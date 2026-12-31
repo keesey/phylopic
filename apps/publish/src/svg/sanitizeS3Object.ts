@@ -1,6 +1,6 @@
 import { GetObjectCommand, HeadObjectCommand, PutObjectCommand, type S3Client } from "@aws-sdk/client-s3"
 import { convertS3BodyToBuffer } from "@phylopic/utils-aws"
-import { isLikelySVG, sanitizeSVG, svgNeedsSanitization } from "@phylopic/utils/svg"
+import { isBlankedBySanitization, isLikelySVG, sanitizeSVG, svgNeedsSanitization } from "@phylopic/utils/svg"
 import { sanitizeUploadS3Object } from "./sanitizeUploadS3Object.js"
 import type { SVGBucketTarget } from "./targets.js"
 
@@ -35,10 +35,14 @@ export const sanitizeS3Object = async (
     if (!svgNeedsSanitization(body)) {
         return "unchanged"
     }
+    const sanitized = sanitizeSVG(body)
+    if (isBlankedBySanitization(body, sanitized)) {
+        console.warn(`${key}: not sanitized, because it would be left blank.`)
+        return "skipped"
+    }
     if (dryRun) {
         return "updated"
     }
-    const sanitized = sanitizeSVG(body)
     await client.send(
         new PutObjectCommand({
             Body: sanitized,

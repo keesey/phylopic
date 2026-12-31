@@ -1,4 +1,5 @@
 import { type ImageMediaType, isImageMediaType, isVectorMediaType } from "@phylopic/utils"
+import { isBlankedBySanitization, sanitizeSVG } from "@phylopic/utils/svg"
 import { HTTPError } from "~/http/HTTPError"
 
 const SIGNATURES: Readonly<Record<string, readonly string[]>> = {
@@ -23,6 +24,10 @@ export const checkImageFile = (data: unknown, type: unknown): Readonly<{ data: B
         : (SIGNATURES[type]?.some(signature => hex.startsWith(signature)) ?? true)
     if (!valid) {
         throw new HTTPError(400, `The file is not ${type}.`)
+    }
+    // Files are sanitized when stored, which would be too late to say so.
+    if (isVectorMediaType(type) && isBlankedBySanitization(buffer, sanitizeSVG(buffer))) {
+        throw new HTTPError(400, "The file uses unsafe SVG features, and would be blank without them.")
     }
     return { data: buffer, type }
 }

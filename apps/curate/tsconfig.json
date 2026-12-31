@@ -8,6 +8,7 @@
             "~/*": ["src/*"]
         },
         "module": "esnext",
+        "moduleResolution": "bundler",
         "target": "ES2017"
     },
     "exclude": ["node_modules"],

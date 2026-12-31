@@ -7,7 +7,7 @@ import {
     ValidationError,
     ValidationFaultCollector,
 } from "@phylopic/utils"
-import { sanitizeSVG } from "@phylopic/utils/svg"
+import { isBlankedBySanitization, sanitizeSVG } from "@phylopic/utils/svg"
 import type { ImageFile } from "../../../interfaces/ImageFile"
 
 const isBuffer = (x: unknown, collector?: ValidationFaultCollector): x is Buffer =>
@@ -24,6 +24,9 @@ export const writeImageFile = async (value: ImageFile): Promise<Partial<PutObjec
         throw new ValidationError(collector.list(), "Invalid payload.")
     }
     const data = isVectorMediaType(value.type) ? sanitizeSVG(value.data) : value.data
+    if (data !== value.data && isBlankedBySanitization(value.data, data)) {
+        throw new Error("Sanitizing the SVG would leave it blank.")
+    }
     return {
         Body: data,
         ContentType: value.type,

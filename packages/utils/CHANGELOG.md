@@ -9,11 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `isBlankedBySanitization`, for detecting SVGs that would be blank once sanitized.
+
 ### Changed
 
 ### Deprecated
 
 ### Fixed
+
+- Sanitizing an SVG keeps `<use>` elements that refer to shapes in the same file, instead of deleting what they draw.
 
 ### Removed
 

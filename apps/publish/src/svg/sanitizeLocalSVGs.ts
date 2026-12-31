@@ -1,4 +1,4 @@
-import { isLikelySVG, sanitizeSVG, svgNeedsSanitization } from "@phylopic/utils/svg"
+import { isBlankedBySanitization, isLikelySVG, sanitizeSVG, svgNeedsSanitization } from "@phylopic/utils/svg"
 import { readFile, readdir, stat, writeFile } from "fs/promises"
 import { join } from "path"
 
@@ -40,7 +40,12 @@ const sanitizeFile = async (path: string): Promise<"unchanged" | "updated"> => {
     if (!svgNeedsSanitization(body)) {
         return "unchanged"
     }
-    await writeFile(path, sanitizeSVG(body))
+    const sanitized = sanitizeSVG(body)
+    if (isBlankedBySanitization(body, sanitized)) {
+        console.warn(`${path}: not sanitized, because it would be left blank.`)
+        return "unchanged"
+    }
+    await writeFile(path, sanitized)
     return "updated"
 }
 ;(async () => {

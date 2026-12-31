@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Deleted external links can be restored or added again.
 - Losing an idle database connection no longer crashes the process.
 - Lists of external links and lineages no longer report an empty next page.
+- Writing an SVG that would be blank once sanitized is refused, and the previous file is kept.
 
 ### Removed
 

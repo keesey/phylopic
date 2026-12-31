@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Sanitizing scripts skip SVGs that would be left blank, with a warning.
+
 ### Removed
 
 ### Security

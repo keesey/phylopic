@@ -69,4 +69,12 @@ describe("S3 writes", () => {
         expect(data.toString()).toContain("<path")
         expect(data.toString()).not.toContain("script")
     })
+
+    it("keeps the previous file if sanitizing would leave an SVG blank", async () => {
+        const { file } = source.client.image(IMAGE)
+        await file.put({ data: PNG, type: "image/png" })
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg"><foreignObject><svg><path d="M0 0h1"/></svg></foreignObject></svg>`
+        await expect(file.put({ data: Buffer.from(svg), type: "image/svg+xml" })).rejects.toThrow("blank")
+        expect((await file.get()).data).toEqual(PNG)
+    })
 })

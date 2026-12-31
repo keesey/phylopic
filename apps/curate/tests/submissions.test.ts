@@ -146,6 +146,8 @@ describe("submissions and images", () => {
                 query: { uuid: IMAGE },
             })
         expect((await put("<svg></svg>", "image/png")).status).toBe(400)
+        const unsafe = "<svg><foreignObject><svg><path d='M0 0h1'/></svg></foreignObject></svg>"
+        expect((await put(unsafe, "image/svg+xml")).body.message).toContain("blank")
         expect((await put('<svg xmlns="http://www.w3.org/2000/svg"></svg>', "image/svg+xml")).status).toBe(200)
         const file = await call("images/[uuid]/file", { query: { uuid: IMAGE } })
         expect(file.headers["content-type"]).toBe("image/svg+xml")
