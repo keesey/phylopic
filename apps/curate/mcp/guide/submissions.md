@@ -118,6 +118,8 @@ Sources: <links>
 
 An identification to a genus or family is not always too general. For example, many fish larvae can only be identified that far. Say so if a source supports it.
 
+**Always thank contributors** in every email, at the start and again before the signature (`Thanks,`). They put a lot of work into this. Keep the questions friendly: ask them to double-check something instead of telling them that it is wrong.
+
 If the identification is too general, also draft an email for the reviewer to edit, asking the contributor whether they can be more specific. Say what you can already tell from the image, and ask what they based it on.
 
 If you recommend rejection, also draft an email for the reviewer to edit. Thank the contributor, give the reason in a sentence or two, say what would make it acceptable, and invite them to resubmit if that is possible. Do not speculate about motives, accuse them of using AI, or mention other contributors. The reviewer decides whether it is sent.
