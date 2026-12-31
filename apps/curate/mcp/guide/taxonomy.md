@@ -38,6 +38,11 @@ A name can refer to different clades in different works. Before moving anything,
 
 If a fossil falls outside a crown clade, it may belong in the total clade instead.
 
+**Use neontological names for crown clades,** as the PhyloCode recommends. A name is neontological if it was not originally based on fossils, even in part. Many sources use these names more broadly, so check where each extinct taxon belongs instead of copying its parent from a database or a contributor.
+
+- **The only exception** is a name that is defined otherwise under the PhyloCode, such as _Amphibia_. Follow its definition.
+- For example, _Canidae_ is only the crown clade. _Hesperocyonidae_ and _Borophagidae_, which most sources treat as subfamilies of it, are full families outside it, in `pan-Canidae`.
+
 ### Total clades
 
 **Always use a panclade name as the canonical name of a total clade,** even if it is informal. This comes before every other rule about names, including the preference for names established under the PhyloCode.
