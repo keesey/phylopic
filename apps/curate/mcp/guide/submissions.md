@@ -8,7 +8,7 @@ The reviewer may disagree with you. Make that easy: keep what you observed apart
 
 1. `get_submission`: note the contributor, attribution, license, `identifier`, and `newTaxonName`. If there is a `newTaxonName`, then `identifier`, `node`, and `lineage` are those of its _parent_.
 2. `view_silhouette`: write down what you see _before_ considering the name. Then compare that with the name.
-3. `find_similar_silhouettes`: look for copies among all images. `compare_silhouettes`: look for duplicates among relatives, and for traits that they share.
+3. `find_similar_silhouettes`: look for copies among all images. `compare_silhouettes`: look for duplicates among relatives, and for traits that they share. Then search the web for the picture that it was made from, as in _Search the web for the original_, below.
 4. Gather evidence on each question below. Answer all of them, even if one already seems to rule the submission out, since the reviewer may not agree with you about it.
 5. Suggest nodes. Read the `nodes` guide. The specific node is normally the taxon that the contributor identified. Check whether that identification is too general. Also check that the taxon named by `identifier` is the same as the node it is linked to, since some links are wrong: `get_external_lineage` gives both names. If they are different taxa, and not synonyms, say which links should move, and to which node. The reviewer has the final say on the specific node, the general node, and everything else recorded about the image.
 6. Report, in the format at the end.
@@ -61,7 +61,21 @@ Put any such sign at the top of your report. If it is unclear whether AI generat
 - **Trace the file to its first publication.** The source on the file's page may be an article or another file, under a different license. If the article's own license covers the picture and is more permissive, such as CC BY instead of CC BY-SA, recommend that one, and cite the article. Check that no credit line in the article excludes the picture.
 - **If it combines several works,** find each one. Each author must be credited, and every license must permit it. Check that they all show the same species: if not, point that out.
 - **If one of a contributor's submissions matches someone else's work,** look for the sources of their others before suggesting that any be accepted, including the ones that name no other artist. Compare each with life reconstructions of the same taxon on Wikimedia Commons, mirrored too. A match in pose can be clear even if `find_similar_silhouettes` finds nothing, since it searches only PhyloPic's images.
+- **Check what a site's license covers.** An artist's general license may leave out some works, such as commissioned ones. Report that, with the artist's own words.
 - Never conclude that someone copied a work from resemblance alone. State what you saw, with links.
+
+### Search the web for the original
+
+Do this for every submission, and for every existing image that one closely matches, **before** recommending approval. PhyloPic and Wikimedia Commons hold only a small part of the artwork on the web.
+
+1. Search Google Images for the scientific name. If that finds little, try the genus alone, synonyms, the vernacular name, and the genus with a word such as `reconstruction` or `seal`. For an extinct animal, look at every life reconstruction in the results.
+2. Set the candidates beside the submission, mirrored too. Look for the same pose, the same position of each limb, and the same gaps between them. A small thumbnail is enough to notice a match, but open the full picture to confirm it.
+3. If a picture matches, find who made it. Look for a signature, and for a source on the page. If there is none, as on most fan wikis and Pinterest, search by image (Google Lens or another engine) for other copies. Follow them to the artist's own site, and look there for a license or terms of use.
+4. Report the picture, the artist, and the terms, with links. If the artist cannot be found, or the terms do not allow it, say so and do not recommend approval. If an existing image has the same problem, report that as well.
+
+Google may refuse automated searches. Do not try to get past its checks: use another engine, such as Yandex Images or Bing Images, or ask the reviewer to search. Say which engines you used and what you searched for. Finding nothing does not prove that a picture is original, especially for little-known species.
+
+Search by image only with pictures that are already public. Do not upload a pending submission to another service unless the reviewer agrees.
 
 ## Is it redundant?
 
@@ -76,6 +90,7 @@ Then judge what you found:
 - **Not redundant:** the same outline with a different interior, such as a solid version and a patterned version of the same bird. This is so even if the outlines match by 100%.
 - **Not redundant:** a vector version (SVG) of an existing image whose original file is a raster (PNG), even if both match exactly. See _Vector versions_, below.
 - **One picture for two taxa:** if it is exactly the same as an existing image, but submitted for a different taxon, it is redundant. One image should represent both. Suggest changing the specific node of the existing image to the closest common ancestor of the two taxa, and find it by comparing their lineages with `get_node`. Check first that the outline really fits both, since one of them may be misidentified. If the taxa are closely related and the outline fits both, say so: the reviewer may prefer to keep each image with the species that its contributor named, with full credit to the original artist.
+- **Another tracing of the same picture:** if an existing image of the same taxon was made from the same original, compare the quality of the two outlines. Unless the submission is clearly better, recommend rejection.
 - **Also not redundant:** anything else, however similar the subject. A different pose, view, or drawing of the same species is welcome.
 - **Look at the interiors** of every close match. `interiorDifference` only compares how much of each interior is open, as a percentage of the area. Above about 0.5, the interiors differ. Below that, a small difference may be real, such as an added eye, or may come from how the file was saved. Even at 0, the markings may be in different places, or may differ in shades of gray, which are not measured.
 - **Look closely** at anything from 95% to 99%. It may be an edited copy, or a different picture of a similar pose. Simple shapes, such as a straight snake or a worm, can score this high without being copies. Describe the differences and let the reviewer judge.
