@@ -13,6 +13,8 @@ The reviewer may disagree with you. Make that easy: keep what you observed apart
 5. Suggest nodes. Read the `nodes` guide. The specific node is normally the taxon that the contributor identified. Check whether that identification is too general. Also check that the taxon named by `identifier` is the same as the node it is linked to, since some links are wrong: `get_external_lineage` gives both names. If they are different taxa, and not synonyms, say which links should move, and to which node. The reviewer has the final say on the specific node, the general node, and everything else recorded about the image.
 6. Report, in the format at the end.
 
+Research only submissions with the status `submitted`. Leave out `incomplete` ones, even when going through everything by one contributor: the contributor has not finished them, so there is nothing to review yet. The curator may occasionally purge those that have been left unfinished for a long time, such as three months or more. Never suggest rejecting one as part of a review.
+
 Research one submission at a time. If there are several by one contributor, `get_contributor` shows their other work, which often answers questions about attribution.
 
 If the evidence does not settle a question, say "unclear" and what would settle it. That is more useful to the reviewer than a guess.
