@@ -96,6 +96,8 @@ Cite the publication itself, with a DOI if there is one. A database or encyclope
 
 Merge two nodes only if they are the same taxon under different names, or ranked taxa with exactly the same content, as described below.
 
+**When unsure, keep them separate.** If sources disagree on whether two species (or other taxa) are distinct, and a published study or a current checklist supports the distinction, propose a node for each. Tell the curator who disagrees.
+
 1. Confirm it with a source. Databases treat many names as synonyms for convenience.
 2. Compare their parents, children, links, and images.
 3. Choose which to keep. It should be the one with the currently accepted name (a panclade name for a total clade, or otherwise the PhyloCode's, if it has one) and the better placement. The other's names, children, links, and images move to it, and its UUID continues to lead there.
